@@ -66,10 +66,7 @@ ResourceManager::ResourceManager()
 {
   UMPIRE_LOG(Debug, "() entering");
 
-  const char* env_enable_log{std::getenv("UMPIRE_LOG_LEVEL")};
-  const bool enable_log{env_enable_log != nullptr};
-
-  util::initialize_io(enable_log);
+  util::Logger::initialize();
 
   initialize();
 
@@ -91,6 +88,8 @@ ResourceManager::~ResourceManager()
 
     allocator.reset();
   }
+
+  util::Logger::finalize();
 }
 
 void ResourceManager::initialize()

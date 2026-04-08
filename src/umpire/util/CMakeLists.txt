@@ -24,7 +24,6 @@ set (umpire_util_headers
   MemoryMap.hpp
   MemoryMap.inl
   node_memory.hpp
-  OutputBuffer.hpp
   Platform.hpp
   allocation_statistics.hpp
   detect_vendor.hpp
@@ -47,7 +46,6 @@ set (umpire_util_sources
   Logger.cpp
   MPI.cpp
   node_memory.cpp
-  OutputBuffer.cpp
   allocation_statistics.cpp
   detect_vendor.cpp)
 
@@ -57,7 +55,7 @@ if (UMPIRE_ENABLE_NUMA)
     numa.cpp)
 endif ()
 
-set (umpire_util_depends camp umpire_event umpire_tpl_judy ${UMPIRE_FMT_TARGET})
+set (umpire_util_depends camp umpire_event umpire_tpl_judy ${UMPIRE_FMT_TARGET} spdlog::spdlog)
 
 if (NOT "${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
   set (umpire_util_depends
@@ -70,12 +68,6 @@ if (UMPIRE_ENABLE_NUMA)
     ${umpire_util_depends}
     numa)
 endif ()
-
-if (UMPIRE_ENABLE_SLIC AND UMPIRE_ENABLE_LOGGING)
-  set (umpire_util_depends
-    ${umpire_util_depends}
-    slic)
-endif()
 
 if (UMPIRE_ENABLE_MPI)
   set (umpire_util_depends
