@@ -175,10 +175,17 @@ def main(argv=None):
             if not build_dir.is_dir():
                 raise BuildError("build directory does not exist: {}".format(build_dir))
             with logs.sections.section("tests", "Running tests"):
-                run_ctest(build_dir)
+                # Report failing tests too: convert results before failing.
+                ctest_error = None
+                try:
+                    run_ctest(build_dir)
+                except CommandError as error:
+                    ctest_error = error
+                write_junit(source, build_dir)
+                if ctest_error:
+                    raise ctest_error
                 if enabled(host_config, "UMPIRE_ENABLE_DEVELOPER_BENCHMARKS"):
                     run(["ctest", "--verbose", "-C", "Benchmark", "-R", "no-op_stress_test"], build_dir)
-                write_junit(source, build_dir)
             with logs.sections.section("install_test", "Testing installed examples"):
                 if enabled(host_config, "ENABLE_HIP"):
                     logs.info("Skipping installed-example test for HIP.")
