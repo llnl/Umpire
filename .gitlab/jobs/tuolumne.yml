@@ -16,11 +16,12 @@
 # We keep ${PROJECT_<MACHINE>_VARIANTS} and ${PROJECT_<MACHINE>_DEPS} So that
 # the comparison with the original job is easier.
 
-# Override rocm 7.2.1 job to allow failure
+# Override rocm 7.2.1 job to allow failure. Leave RAD_BAT_HOST_CONFIG_NAME
+# unset so the job generates its host-config with Spack until the build is
+# fixed; no host-config is maintained for it.
 rocmcc_7_2_1_hip:
   variables:
     RAD_BAT_SPEC: "${PROJECT_TUOLUMNE_VARIANTS} +rocm amdgpu_target=gfx942 %llvm-amdgpu@=7.2.1 ^hip@7.2.1 ${PROJECT_TUOLUMNE_DEPS}"
-    RAD_BAT_HOST_CONFIG_NAME: "tuolumne-rocmcc_7_2_1_hip.cmake"
   extends: .job_on_tuolumne
   allow_failure: true
 
