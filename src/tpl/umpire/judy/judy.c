@@ -102,9 +102,9 @@ judyvalue JudyMask[9] = {
 
 //    load a packed key (1..JUDY_key_size bytes) without assuming alignment
 
-static inline judyvalue judy_load_key( const unsigned char * key, unsigned int keysize ) {
+static inline judyvalue judy_load_key( const unsigned char * base, int slot, unsigned int keysize ) {
     judyvalue value = 0;
-    memcpy( &value, key, keysize );
+    memcpy( &value, base + slot * keysize, keysize );
 #if BYTE_ORDER == BIG_ENDIAN
     value >>= 8 * ( JUDY_key_size - keysize );
 #endif
@@ -370,7 +370,7 @@ unsigned int judy_key( Judy * judy, unsigned char * buff, unsigned int max ) {
                 base = ( unsigned char * )( judy->stack[idx].next & JUDY_mask );
 
                 if( judy->depth ) {
-                    value = judy_load_key( base + slot * keysize, keysize );
+                    value = judy_load_key( base, slot, keysize );
                     dest[depth++] |= value;
                     len += keysize;
 
@@ -512,7 +512,7 @@ JudySlot * judy_slot( Judy * judy, const unsigned char * buff, unsigned int max 
                 //  find slot > key
 
                 while( slot-- ) {
-                    test = judy_load_key( base + slot * keysize, keysize );
+                    test = judy_load_key( base, slot, keysize );
                     if( test <= value ) {
                         break;
                     }
@@ -1326,7 +1326,7 @@ JudySlot * judy_cell( Judy * judy, const unsigned char * buff, unsigned int max 
                 //  find slot > key
 
                 while( slot-- ) {
-                    test = judy_load_key( base + slot * keysize, keysize );
+                    test = judy_load_key( base, slot, keysize );
                     if( test <= value ) {
                         break;
                     }
