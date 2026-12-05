@@ -235,8 +235,12 @@ TEST_P(FixedMallocPoolObjectSizeTest, PreservesLiveObjectsAcrossReuseAndGrowth)
   }
 }
 
-// Include sizes smaller than a link and sizes that do not align unsigned int.
-INSTANTIATE_TEST_SUITE_P(ObjectBytes, FixedMallocPoolObjectSizeTest, ::testing::Range(std::size_t{1}, std::size_t{17}));
+// Exercise common 4- and 8-byte object sizes explicitly.
+INSTANTIATE_TEST_SUITE_P(CommonObjectBytes, FixedMallocPoolObjectSizeTest, ::testing::Values(4, 8));
+
+// Cover the remaining sizes from 1 through 16, including sub-link and unaligned sizes.
+INSTANTIATE_TEST_SUITE_P(ObjectBytes, FixedMallocPoolObjectSizeTest,
+                         ::testing::Values(1, 2, 3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16));
 
 TEST_F(FixedMallocPoolTest, DeallocateUnknownPointer)
 {
