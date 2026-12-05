@@ -17,6 +17,22 @@
 #include "umpire/util/AllocationRecord.hpp"
 #include "umpire/util/Macros.hpp"
 
+// With UMPIRE_RM_USE_NEW_OPS off, this file keeps the legacy behaviour of
+// copying via the (now deprecated) ResourceManager::copy methods. Suppress the
+// deprecation warning so builds with warnings-as-errors still succeed.
+#if !defined(UMPIRE_RM_USE_NEW_OPS)
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#endif
+#endif
+
 namespace umpire {
 namespace op {
 
@@ -66,3 +82,13 @@ camp::resources::EventProxy<camp::resources::Resource> GenericReallocateOperatio
 
 } // end of namespace op
 } // end of namespace umpire
+
+#if !defined(UMPIRE_RM_USE_NEW_OPS)
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#elif defined(__GNUC__)
+#pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#pragma warning(pop)
+#endif
+#endif
