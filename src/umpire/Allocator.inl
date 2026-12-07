@@ -31,7 +31,7 @@ inline void* Allocator::do_allocate(std::size_t bytes)
     // Zero-byte allocations also carry a header so that the owning strategy
     // can always be recovered from the pointer
     try {
-      void* base_ptr{m_allocator->allocate(bytes + util::allocation_header_size)};
+      void* base_ptr{m_allocator->allocate(util::allocation_size_with_header(bytes))};
       ret = util::write_allocation_header(base_ptr, bytes, m_allocator);
     } catch (umpire::out_of_memory_error& e) {
       e.set_allocator_id(this->getId());
@@ -115,7 +115,7 @@ inline void* Allocator::do_named_allocate(const std::string& name, std::size_t b
   if (m_tracking) {
     // Zero-byte allocations also carry a header so that the owning strategy
     // can always be recovered from the pointer
-    void* base_ptr{m_allocator->allocate_named(name, bytes + util::allocation_header_size)};
+    void* base_ptr{m_allocator->allocate_named(name, util::allocation_size_with_header(bytes))};
     ret = util::write_allocation_header(base_ptr, bytes, m_allocator);
   } else if (0 == bytes) {
     ret = allocateNull();
@@ -151,7 +151,7 @@ inline void* Allocator::do_resource_allocate(std::size_t bytes, camp::resources:
   if (m_tracking) {
     // Zero-byte allocations also carry a header so that the owning strategy
     // can always be recovered from the pointer
-    void* base_ptr{m_allocator->allocate_resource(bytes + util::allocation_header_size, r)};
+    void* base_ptr{m_allocator->allocate_resource(util::allocation_size_with_header(bytes), r)};
     ret = util::write_allocation_header(base_ptr, bytes, m_allocator);
   } else if (0 == bytes) {
     ret = allocateNull();
@@ -187,7 +187,7 @@ inline void Allocator::do_deallocate(void* ptr)
   } else {
 #if defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
     if (m_tracking) {
-      // Zero-byte allocations carry no header, so they must be checked first
+      // Recognize pointers from the legacy zero-byte pool before reading a header
       if (deallocateNull(ptr)) {
         deregisterNullAllocation(m_allocator);
       } else {
@@ -227,7 +227,7 @@ inline void Allocator::do_resource_deallocate(void* ptr, camp::resources::Resour
   } else {
 #if defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
     if (m_tracking) {
-      // Zero-byte allocations carry no header, so they must be checked first
+      // Recognize pointers from the legacy zero-byte pool before reading a header
       if (deallocateNull(ptr)) {
         deregisterNullAllocation(m_allocator);
       } else {

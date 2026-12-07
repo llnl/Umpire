@@ -66,10 +66,14 @@ results:
 
 .. note::
     Because the user pointer is shifted past the header,
-    :class:`umpire::strategy::AlignedAllocator` cannot guarantee alignments
-    larger than ``alignof(std::max_align_t)`` in this mode, and
+    :class:`umpire::strategy::AlignedAllocator` and pools configured with a
+    larger alignment cannot guarantee user-pointer alignments larger than
+    ``alignof(std::max_align_t)`` in this mode, and
     :class:`umpire::strategy::FixedPool` object sizes must account for
     ``umpire::util::allocation_header_size`` bytes of padding per object.
+    Headers are read and written safely even when a strategy (such as a
+    monotonic allocator) returns unaligned storage; the header does not add
+    an alignment guarantee to that strategy.
 
 Example
 -------

@@ -113,7 +113,7 @@ BENCHMARK_F(IntrospectionMechanism, HeaderRead)(benchmark::State& st)
     if (i == MAX_ALLOCATIONS) {
       i = 0;
     }
-    benchmark::DoNotOptimize(umpire::util::get_allocation_header(user_ptrs[i++])->size);
+    benchmark::DoNotOptimize(umpire::util::get_allocation_header(user_ptrs[i++]).size);
   }
 }
 

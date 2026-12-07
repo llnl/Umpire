@@ -46,18 +46,18 @@ Inspector::deregisterAllocation(void* ptr, strategy::AllocationStrategy* s)
 {
   auto header = util::get_allocation_header(ptr);
 
-  if (header->ptr != ptr) {
+  if (header.ptr != ptr) {
     UMPIRE_ERROR(runtime_error, fmt::format("Cannot find allocation header for {}", ptr));
   }
 
-  if (header->strategy != s) {
+  if (header.strategy != s) {
     UMPIRE_ERROR(runtime_error, fmt::format("{} was not allocated by {}", ptr, s->getName()));
   }
 
-  s->m_current_size -= header->size;
+  s->m_current_size -= header.size;
   s->m_allocation_count--;
 
-  return {ptr, header->size, s};
+  return {ptr, header.size, s};
 }
 
 void Inspector::deregisterNullAllocation(strategy::AllocationStrategy* s)

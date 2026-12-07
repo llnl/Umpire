@@ -50,6 +50,7 @@ namespace umpire {
 
 void print_allocator_records(Allocator allocator, std::ostream&)
 {
+  UMPIRE_USE_VAR(allocator);
   // Allocation headers cannot be enumerated
   UMPIRE_LOG(Info, "print_allocator_records for \""
                        << allocator.getName()
@@ -58,6 +59,7 @@ void print_allocator_records(Allocator allocator, std::ostream&)
 
 std::vector<util::AllocationRecord> get_allocator_records(Allocator allocator)
 {
+  UMPIRE_USE_VAR(allocator);
   // Allocation headers cannot be enumerated
   UMPIRE_LOG(Info, "get_allocator_records for \""
                        << allocator.getName()

@@ -240,6 +240,11 @@ if (UMPIRE_ENABLE_INTROSPECTION_HEADER)
     SOURCES introspection_header_tests.cpp
     DEPENDS_ON ${integration_tests_depends})
 
+  # These tests intentionally exercise the legacy ResourceManager API too.
+  blt_add_target_compile_flags(
+    TO introspection_header_tests
+    FLAGS ${UMPIRE_DISABLE_DEPRECATED_WARNINGS_FLAG})
+
   target_include_directories(
     introspection_header_tests
     PRIVATE

@@ -7,6 +7,7 @@
 #include "gtest/gtest.h"
 #include "umpire/config.hpp"
 #include "umpire/interface/c_fortran/umpire.h"
+#include "umpire/util/AllocationHeader.hpp"
 
 static int unique_name = 0;
 
@@ -306,7 +307,11 @@ class FixedPoolAllocatorCTest : public ::testing::TestWithParam<const char*> {
     umpire_resourcemanager_get_instance(&rm);
     umpire_resourcemanager_get_allocator_by_name(&rm, GetParam(), &m_allocator);
     ;
-    umpire_resourcemanager_make_allocator_fixed_pool(&rm, pool_name.c_str(), m_allocator, m_big, &m_pool);
+    std::size_t object_size = m_big;
+#if defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
+    object_size += umpire::util::allocation_header_size;
+#endif
+    umpire_resourcemanager_make_allocator_fixed_pool(&rm, pool_name.c_str(), m_allocator, object_size, &m_pool);
   }
 
   virtual void TearDown()
@@ -412,11 +417,16 @@ TEST(Allocators, RegisterAllocation)
 
   double d = 1.0;
 
+#if defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
+  ASSERT_THROW(umpire_resourcemanager_register_allocation(&rm, &d, sizeof(double), allocator), umpire::runtime_error);
+  ASSERT_THROW(umpire_resourcemanager_deregister_allocation(&rm, &d), umpire::runtime_error);
+#else
   ASSERT_NO_THROW(umpire_resourcemanager_register_allocation(&rm, &d, sizeof(double), allocator));
 
   ASSERT_TRUE(umpire_resourcemanager_has_allocator(&rm, &d));
 
   ASSERT_NO_THROW(umpire_resourcemanager_deregister_allocation(&rm, &d));
+#endif
 
   umpire_allocator_delete(&allocator);
 }

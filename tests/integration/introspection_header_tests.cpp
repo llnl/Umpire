@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: (MIT)
 //////////////////////////////////////////////////////////////////////////////
 #include <cstring>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -12,6 +13,8 @@
 #include "umpire/ResourceManager.hpp"
 #include "umpire/Umpire.hpp"
 #include "umpire/config.hpp"
+#include "umpire/strategy/FixedPool.hpp"
+#include "umpire/strategy/MonotonicAllocationStrategy.hpp"
 #include "umpire/strategy/QuickPool.hpp"
 #include "umpire/util/AllocationHeader.hpp"
 #include "umpire/util/error.hpp"
@@ -235,6 +238,130 @@ TEST_P(IntrospectionHeaderTest, Reallocate)
 
   m_allocator->deallocate(bigger);
   host_allocator.deallocate(check);
+}
+
+TEST(IntrospectionHeader, NullPointerHasNoAllocator)
+{
+  auto& rm = umpire::ResourceManager::getInstance();
+  EXPECT_FALSE(rm.hasAllocator(nullptr));
+  EXPECT_THROW(rm.findAllocationRecord(nullptr), umpire::unknown_pointer_error);
+}
+
+TEST(IntrospectionHeader, AllocationSizeOverflow)
+{
+  auto allocator = umpire::ResourceManager::getInstance().getAllocator("HOST");
+  camp::resources::Resource resource{camp::resources::Host{}};
+  const auto initial_size = allocator.getCurrentSize();
+  const auto initial_count = allocator.getAllocationCount();
+  const auto max_size = std::numeric_limits<std::size_t>::max();
+
+  // Exercise both a request that wraps to zero and one that wraps to a
+  // buffer smaller than the header, through every allocation entry point.
+  for (auto size : {max_size - umpire::util::allocation_header_size + 1, max_size}) {
+    EXPECT_THROW(allocator.allocate(size), umpire::out_of_memory_error);
+    EXPECT_THROW(allocator.allocate("overflow", size), umpire::out_of_memory_error);
+    EXPECT_THROW(allocator.allocate(size, resource), umpire::out_of_memory_error);
+  }
+
+  EXPECT_EQ(initial_size, allocator.getCurrentSize());
+  EXPECT_EQ(initial_count, allocator.getAllocationCount());
+}
+
+TEST(IntrospectionHeader, ReallocateOverflowPreservesAllocation)
+{
+  auto& rm = umpire::ResourceManager::getInstance();
+  auto allocator = rm.getAllocator("HOST");
+  camp::resources::Resource resource{camp::resources::Host{}};
+  char* data = static_cast<char*>(allocator.allocate(64));
+  std::memset(data, 42, 64);
+  const auto initial_size = allocator.getCurrentSize();
+  const auto initial_count = allocator.getAllocationCount();
+  const auto size = std::numeric_limits<std::size_t>::max() - umpire::util::allocation_header_size + 1;
+
+  EXPECT_THROW(rm.reallocate(data, size), umpire::out_of_memory_error);
+  EXPECT_THROW(rm.reallocate(data, size, resource), umpire::out_of_memory_error);
+  EXPECT_EQ(64, allocator.getSize(data));
+  EXPECT_EQ(allocator.getId(), rm.getAllocator(static_cast<void*>(data)).getId());
+  EXPECT_EQ(initial_size, allocator.getCurrentSize());
+  EXPECT_EQ(initial_count, allocator.getAllocationCount());
+  for (int i = 0; i < 64; ++i) {
+    EXPECT_EQ(42, data[i]);
+  }
+  allocator.deallocate(data);
+}
+
+TEST(IntrospectionHeader, UnalignedStrategyStorage)
+{
+  auto& rm = umpire::ResourceManager::getInstance();
+  auto host = rm.getAllocator("HOST");
+  auto monotonic = rm.makeAllocator<umpire::strategy::MonotonicAllocationStrategy>("header_unaligned_monotonic",
+                                                                                host, 4096);
+  auto fixed = rm.makeAllocator<umpire::strategy::FixedPool>("header_unaligned_fixed", host,
+                                                           100 + umpire::util::allocation_header_size, 4);
+
+  for (auto allocator : {monotonic, fixed}) {
+    std::vector<void*> allocations;
+    for (int i = 0; i < 3; ++i) {
+      void* ptr = allocator.allocate(100);
+      std::memset(ptr, i, 100);
+      allocations.push_back(ptr);
+    }
+    for (auto ptr : allocations) {
+      EXPECT_EQ(100, allocator.getSize(ptr));
+      EXPECT_TRUE(rm.hasAllocator(ptr));
+      EXPECT_EQ(allocator.getId(), rm.getAllocator(ptr).getId());
+      allocator.deallocate(ptr);
+    }
+    EXPECT_EQ(0, allocator.getAllocationCount());
+
+    void* zero = allocator.allocate(0);
+    EXPECT_EQ(0, allocator.getSize(zero));
+    EXPECT_EQ(allocator.getId(), rm.getAllocator(zero).getId());
+    allocator.deallocate(zero);
+    EXPECT_EQ(0, allocator.getAllocationCount());
+  }
+}
+
+TEST(IntrospectionHeader, ResourceManagerOperations)
+{
+  auto& rm = umpire::ResourceManager::getInstance();
+  auto allocator = rm.getAllocator("HOST");
+  camp::resources::Resource resource{camp::resources::Host{}};
+  auto source = static_cast<unsigned char*>(allocator.allocate(64));
+  auto dest = static_cast<unsigned char*>(allocator.allocate(64));
+
+  rm.memset(source, 17);
+  rm.copy(dest, source);
+  EXPECT_EQ(17, dest[63]);
+
+  static_cast<camp::resources::Event>(rm.memset(source, 29, resource)).wait();
+  static_cast<camp::resources::Event>(rm.copy(dest, source, resource)).wait();
+  EXPECT_EQ(29, dest[63]);
+
+  try {
+    rm.prefetch(source, 0, resource);
+    FAIL() << "HOST allocations should not support prefetch";
+  } catch (const umpire::runtime_error& error) {
+    EXPECT_NE(std::string::npos, std::string{error.what()}.find("only works on allocations from a UM resource"));
+  }
+
+  // Cover the allocator-taking reallocate overloads, including the
+  // zero-size branches that used to look up the empty allocation map.
+  void* resized = rm.reallocate(dest, 128, allocator);
+  EXPECT_EQ(128, rm.getSize(resized));
+  resized = rm.reallocate(resized, 0, allocator);
+  EXPECT_EQ(0, rm.getSize(resized));
+  resized = rm.reallocate(resized, 128, allocator, resource);
+  EXPECT_EQ(128, rm.getSize(resized));
+  resized = rm.reallocate(resized, 0, allocator, resource);
+  EXPECT_EQ(0, rm.getSize(resized));
+  allocator.deallocate(resized);
+
+  auto pool = rm.makeAllocator<umpire::strategy::QuickPool>("header_move_pool", allocator);
+  auto moved = static_cast<unsigned char*>(rm.move(source, pool));
+  EXPECT_EQ(pool.getId(), rm.getAllocator(moved).getId());
+  EXPECT_EQ(29, moved[63]);
+  pool.deallocate(moved);
 }
 
 std::vector<std::string> introspection_header_allocators()

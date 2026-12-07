@@ -9,6 +9,10 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
+#include <limits>
+
+#include "umpire/util/error.hpp"
 
 namespace umpire {
 
@@ -44,11 +48,25 @@ constexpr std::size_t allocation_header_alignment{alignof(std::max_align_t) > 16
 
 /*!
  * \brief Size reserved in front of each allocation for the AllocationHeader,
- * padded so that user pointers keep allocation_header_alignment.
+ * padded so that user pointers keep allocation_header_alignment when the
+ * underlying strategy provides it. Header access also supports unaligned
+ * storage returned by byte-oriented strategies.
  */
 constexpr std::size_t allocation_header_size{
     ((sizeof(AllocationHeader) + allocation_header_alignment - 1) / allocation_header_alignment) *
     allocation_header_alignment};
+
+/*!
+ * \brief Add header storage to a requested size, rejecting overflow.
+ */
+inline std::size_t allocation_size_with_header(std::size_t size)
+{
+  if (size > std::numeric_limits<std::size_t>::max() - allocation_header_size) {
+    UMPIRE_ERROR(out_of_memory_error, fmt::format("Allocation size {} overflows with introspection header", size));
+  }
+
+  return size + allocation_header_size;
+}
 
 /*!
  * \brief Write an AllocationHeader at base_ptr, returning the user pointer
@@ -58,10 +76,11 @@ inline void* write_allocation_header(void* base_ptr, std::size_t size, strategy:
 {
   void* user_ptr{reinterpret_cast<void*>(reinterpret_cast<uintptr_t>(base_ptr) + allocation_header_size)};
 
-  AllocationHeader* header{static_cast<AllocationHeader*>(base_ptr)};
-  header->ptr = user_ptr;
-  header->size = size;
-  header->strategy = strategy;
+  // Strategies such as MonotonicAllocationStrategy can return byte-aligned
+  // storage. Copy the header representation instead of dereferencing an
+  // AllocationHeader at a potentially unaligned address.
+  const AllocationHeader header{user_ptr, size, strategy};
+  std::memcpy(base_ptr, &header, sizeof(header));
 
   return user_ptr;
 }
@@ -70,9 +89,12 @@ inline void* write_allocation_header(void* base_ptr, std::size_t size, strategy:
  * \brief Read the AllocationHeader for the allocation with the given user
  * pointer.
  */
-inline AllocationHeader* get_allocation_header(void* user_ptr) noexcept
+inline AllocationHeader get_allocation_header(void* user_ptr) noexcept
 {
-  return reinterpret_cast<AllocationHeader*>(reinterpret_cast<uintptr_t>(user_ptr) - allocation_header_size);
+  AllocationHeader header;
+  const void* base_ptr{reinterpret_cast<void*>(reinterpret_cast<uintptr_t>(user_ptr) - allocation_header_size)};
+  std::memcpy(&header, base_ptr, sizeof(header));
+  return header;
 }
 
 /*!

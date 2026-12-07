@@ -553,12 +553,16 @@ bool ResourceManager::hasAllocator(void* ptr)
   UMPIRE_LOG(Debug, "(ptr=" << ptr << ")");
 
 #if defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
+  if (reinterpret_cast<uintptr_t>(ptr) < util::allocation_header_size) {
+    return false;
+  }
+
   if (static_cast<strategy::FixedPool*>(m_zero_byte_pool)->pointerIsFromPool(ptr)) {
     return true;
   }
 
   auto header = util::get_allocation_header(ptr);
-  return (header->ptr == ptr && header->strategy != nullptr);
+  return (header.ptr == ptr && header.strategy != nullptr);
 #else
   return m_allocations.contains(ptr);
 #endif
@@ -609,14 +613,14 @@ util::AllocationRecord* ResourceManager::findAllocationRecordInternal(void* ptr)
 
   auto header = util::get_allocation_header(ptr);
 
-  if (header->ptr != ptr) {
+  if (header.ptr != ptr) {
     UMPIRE_ERROR(unknown_pointer_error,
                  fmt::format("Allocation not mapped: {} (only base pointers can be looked up with "
                              "UMPIRE_ENABLE_INTROSPECTION_HEADER)",
                              ptr));
   }
 
-  *record = util::AllocationRecord{ptr, header->size, header->strategy};
+  *record = util::AllocationRecord{ptr, header.size, header.strategy};
   return record;
 }
 
@@ -667,14 +671,14 @@ const util::AllocationRecord* ResourceManager::findAllocationRecord(void* ptr) c
 void ResourceManager::copy(void* dst_ptr, void* src_ptr, std::size_t size)
 {
 #if defined(UMPIRE_RM_USE_NEW_OPS)
-  auto src_alloc_record = m_allocations.find(src_ptr);
+  auto src_alloc_record = findAllocationRecordInternal(src_ptr);
   std::ptrdiff_t src_offset = static_cast<char*>(src_ptr) - static_cast<char*>(src_alloc_record->ptr);
 
   if (size == 0) {
     size = src_alloc_record->size - src_offset;
   }
 
-  auto dst_alloc_record = m_allocations.find(dst_ptr);
+  auto dst_alloc_record = findAllocationRecordInternal(dst_ptr);
   std::ptrdiff_t dst_offset = static_cast<char*>(dst_ptr) - static_cast<char*>(dst_alloc_record->ptr);
 
   UMPIRE_LOG(Debug, "(src_ptr=" << src_ptr << ", dst_ptr=" << dst_ptr << ", size=" << size << ")");
@@ -756,14 +760,14 @@ camp::resources::EventProxy<camp::resources::Resource> ResourceManager::copy(voi
                                                                              std::size_t size)
 {
 #if defined(UMPIRE_RM_USE_NEW_OPS)
-  auto src_alloc_record = m_allocations.find(src_ptr);
+  auto src_alloc_record = findAllocationRecordInternal(src_ptr);
   std::ptrdiff_t src_offset = static_cast<char*>(src_ptr) - static_cast<char*>(src_alloc_record->ptr);
 
   if (size == 0) {
     size = src_alloc_record->size - src_offset;
   }
 
-  auto dst_alloc_record = m_allocations.find(dst_ptr);
+  auto dst_alloc_record = findAllocationRecordInternal(dst_ptr);
   std::ptrdiff_t dst_offset = static_cast<char*>(dst_ptr) - static_cast<char*>(dst_alloc_record->ptr);
 
   UMPIRE_LOG(Debug, "(src_ptr=" << src_ptr << ", dst_ptr=" << dst_ptr << ", size=" << size << ")");
@@ -843,7 +847,7 @@ camp::resources::EventProxy<camp::resources::Resource> ResourceManager::copy(voi
 void ResourceManager::memset(void* ptr, int value, std::size_t length)
 {
 #if defined(UMPIRE_RM_USE_NEW_OPS)
-  auto alloc_record = m_allocations.find(ptr);
+  auto alloc_record = findAllocationRecordInternal(ptr);
   std::ptrdiff_t offset = static_cast<char*>(ptr) - static_cast<char*>(alloc_record->ptr);
   std::size_t size = alloc_record->size - offset;
 
@@ -915,7 +919,7 @@ camp::resources::EventProxy<camp::resources::Resource> ResourceManager::memset(v
                                                                                std::size_t length)
 {
 #if defined(UMPIRE_RM_USE_NEW_OPS)
-  auto alloc_record = m_allocations.find(ptr);
+  auto alloc_record = findAllocationRecordInternal(ptr);
   std::ptrdiff_t offset = static_cast<char*>(ptr) - static_cast<char*>(alloc_record->ptr);
   std::size_t size = alloc_record->size - offset;
 
@@ -991,7 +995,7 @@ void* ResourceManager::reallocate(void* current_ptr, std::size_t new_size)
   strategy::AllocationStrategy* strategy;
 
   if (current_ptr != nullptr) {
-    auto alloc_record = m_allocations.find(current_ptr);
+    auto alloc_record = findAllocationRecordInternal(current_ptr);
     strategy = alloc_record->strategy;
   } else {
     strategy = getDefaultAllocator().getAllocationStrategy();
@@ -1069,7 +1073,7 @@ void* ResourceManager::reallocate(void* current_ptr, std::size_t new_size, camp:
   strategy::AllocationStrategy* strategy;
 
   if (current_ptr != nullptr) {
-    auto alloc_record = m_allocations.find(current_ptr);
+    auto alloc_record = findAllocationRecordInternal(current_ptr);
     strategy = alloc_record->strategy;
   } else {
     strategy = getDefaultAllocator().getAllocationStrategy();
@@ -1171,7 +1175,7 @@ void* ResourceManager::reallocate(void* current_ptr, std::size_t new_size, Alloc
   if (!current_ptr) {
     new_ptr = alloc.allocate(new_size);
   } else if (new_size == 0) {
-    auto alloc_record = m_allocations.find(current_ptr);
+    auto alloc_record = findAllocationRecordInternal(current_ptr);
     auto a = Allocator(alloc_record->strategy);
     a.deallocate(current_ptr);
     new_ptr = alloc.allocate(new_size);
@@ -1243,7 +1247,7 @@ void* ResourceManager::reallocate(void* current_ptr, std::size_t new_size, Alloc
   if (!current_ptr) {
     new_ptr = alloc.allocate(new_size);
   } else if (new_size == 0) {
-    auto alloc_record = m_allocations.find(current_ptr);
+    auto alloc_record = findAllocationRecordInternal(current_ptr);
     auto a = Allocator(alloc_record->strategy);
     a.deallocate(current_ptr);
     new_ptr = alloc.allocate(new_size);
@@ -1395,7 +1399,7 @@ void* ResourceManager::move(void* src_ptr, Allocator allocator)
 {
   UMPIRE_LOG(Debug, "(src_ptr=" << src_ptr << ", allocator=" << allocator.getName() << ")");
 
-  auto alloc_record = findAllocationRecordInternal(ptr);
+  auto alloc_record = findAllocationRecordInternal(src_ptr);
 
   // short-circuit if ptr was allocated by 'allocator'
   if (alloc_record->strategy == allocator.getAllocationStrategy()) {
@@ -1419,7 +1423,7 @@ void* ResourceManager::move(void* src_ptr, Allocator allocator)
     if (dynamic_cast<strategy::NumaPolicy*>(base_strategy)) {
       auto& op_registry = op::MemoryOperationRegistry::getInstance();
 
-      auto src_alloc_record = findAllocationRecordInternal(ptr);
+      auto src_alloc_record = findAllocationRecordInternal(src_ptr);
 
       const std::size_t size{src_alloc_record->size};
       util::AllocationRecord dst_alloc_record{nullptr, size, allocator.getAllocationStrategy()};
@@ -1473,7 +1477,6 @@ camp::resources::EventProxy<camp::resources::Resource> ResourceManager::prefetch
 #if defined(UMPIRE_RM_USE_NEW_OPS)
   UMPIRE_LOG(Debug, "(ptr=" << ptr << ", device=" << device << ")");
 
-  auto& op_registry = op::MemoryOperationRegistry::getInstance();
   auto alloc_record = findAllocationRecordInternal(ptr);
 
   if (alloc_record->strategy->getTraits().resource != umpire::MemoryResourceTraits::resource_type::um) {
@@ -1487,7 +1490,7 @@ camp::resources::EventProxy<camp::resources::Resource> ResourceManager::prefetch
 #else
   UMPIRE_LOG(Debug, "(ptr=" << ptr << ", device=" << device << ")");
 
-  auto alloc_record = m_allocations.find(ptr);
+  auto alloc_record = findAllocationRecordInternal(ptr);
 
   if (alloc_record->strategy->getTraits().resource != umpire::MemoryResourceTraits::resource_type::um) {
     UMPIRE_ERROR(runtime_error, "ResourceManager::prefetch only works on allocations from a UM resource.");

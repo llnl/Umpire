@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: (MIT)
 //////////////////////////////////////////////////////////////////////////////
 #include "gtest/gtest.h"
+#include "umpire/config.hpp"
 #include "umpire/interface/c_fortran/umpire.h"
 
 #if defined(UMPIRE_ENABLE_CUDA)
@@ -90,6 +91,9 @@ TEST_P(CopyTest, Copy)
 
 TEST_P(CopyTest, CopyOffset)
 {
+#if defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
+  GTEST_SKIP() << "Interior pointer lookup is not supported with UMPIRE_ENABLE_INTROSPECTION_HEADER";
+#endif
   umpire_resourcemanager rm;
   umpire_resourcemanager_get_instance(&rm);
 

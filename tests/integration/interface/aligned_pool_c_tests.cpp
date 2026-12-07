@@ -7,14 +7,24 @@
 #include "gtest/gtest.h"
 #include "umpire/config.hpp"
 #include "umpire/interface/c_fortran/umpire.h"
+#include "umpire/util/AllocationHeader.hpp"
 #include <cstdint>
 #include <string>
 
 static int unique_name = 0;
 
 // Helper function to check alignment
-static inline void test_alignment(uintptr_t p, size_t align)
+static inline void test_alignment(uintptr_t p, size_t align, bool tracked = true)
 {
+#if defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
+  if (tracked) {
+    // The pool's block remains aligned; the user pointer follows the header.
+    EXPECT_EQ(0, (p - umpire::util::allocation_header_size) % align);
+    align = umpire::util::allocation_header_alignment;
+  }
+#else
+  UMPIRE_USE_VAR(tracked);
+#endif
   ASSERT_EQ(0, p % align) << "Pointer " << reinterpret_cast<void*>(p)
                           << " is not aligned to " << align << " bytes";
 }
@@ -259,7 +269,7 @@ TEST_P(AlignedListPoolUntrackedAllocatorCTest, AllocateWithAlignment)
   double* data = (double*)umpire_allocator_allocate(&m_pool, m_big * sizeof(double));
   ASSERT_NE(nullptr, data);
 
-  test_alignment(reinterpret_cast<uintptr_t>(data), m_alignment);
+  test_alignment(reinterpret_cast<uintptr_t>(data), m_alignment, false);
 
   umpire_allocator_deallocate(&m_pool, data);
 }

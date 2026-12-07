@@ -120,15 +120,23 @@ TEST_F(OperationRecordingTest, TrackedCopyRecordsBytesOffsetsAndAllocators)
   auto dst = static_cast<int*>(allocator.allocate(8 * sizeof(int)));
   CapturingStore store;
   RecorderCapture capture(store);
-  umpire::copy(src + 1, dst + 2, 3);
+#if defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
+  // Header introspection only supports base pointers.
+  constexpr std::size_t src_offset = 0;
+  constexpr std::size_t dst_offset = 0;
+#else
+  constexpr std::size_t src_offset = 1;
+  constexpr std::size_t dst_offset = 2;
+#endif
+  umpire::copy(src + src_offset, dst + dst_offset, 3);
   auto events = operations(store);
   ASSERT_EQ(1, events.size());
   const auto& event = events[0];
   EXPECT_EQ("copy", event.name);
-  EXPECT_EQ(pointer_string(src + 1), event.string_args.at("src"));
-  EXPECT_EQ(pointer_string(dst + 2), event.string_args.at("dst"));
-  EXPECT_EQ(sizeof(int), event.numeric_args.at("src_offset"));
-  EXPECT_EQ(2 * sizeof(int), event.numeric_args.at("dst_offset"));
+  EXPECT_EQ(pointer_string(src + src_offset), event.string_args.at("src"));
+  EXPECT_EQ(pointer_string(dst + dst_offset), event.string_args.at("dst"));
+  EXPECT_EQ(src_offset * sizeof(int), event.numeric_args.at("src_offset"));
+  EXPECT_EQ(dst_offset * sizeof(int), event.numeric_args.at("dst_offset"));
   EXPECT_EQ(3 * sizeof(int), event.numeric_args.at("size"));
   EXPECT_EQ(pointer_string(allocator.getAllocationStrategy()), event.string_args.at("src_allocator_ref"));
   EXPECT_EQ(pointer_string(allocator.getAllocationStrategy()), event.string_args.at("dst_allocator_ref"));
@@ -146,12 +154,17 @@ TEST_F(OperationRecordingTest, TrackedMemsetRecordsRequestedBytes)
   auto ptr = static_cast<int*>(allocator.allocate(8 * sizeof(int)));
   CapturingStore store;
   RecorderCapture capture(store);
-  umpire::memset(ptr + 1, 7, 2);
+#if defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
+  constexpr std::size_t offset = 0;
+#else
+  constexpr std::size_t offset = 1;
+#endif
+  umpire::memset(ptr + offset, 7, 2);
   auto events = operations(store);
   ASSERT_EQ(1, events.size());
   const auto& event = events[0];
   EXPECT_EQ("memset", event.name);
-  EXPECT_EQ(pointer_string(ptr + 1), event.string_args.at("ptr"));
+  EXPECT_EQ(pointer_string(ptr + offset), event.string_args.at("ptr"));
   EXPECT_EQ(7, event.numeric_args.at("value"));
   EXPECT_EQ(2 * sizeof(int), event.numeric_args.at("size"));
   EXPECT_EQ(pointer_string(allocator.getAllocationStrategy()), event.string_args.at("allocator_ref"));
