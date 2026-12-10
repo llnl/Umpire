@@ -92,7 +92,9 @@ These arguments are explained in more detail below:
   of each allocation, reducing the introspection overhead on the allocation
   path. All memory must be readable from the host, and some queries are not
   available; see :doc:`features/introspection_header`. Incompatible with
-  ``UMPIRE_ENABLE_BACKTRACE``.
+  ``UMPIRE_ENABLE_BACKTRACE``, ``UMPIRE_ENABLE_IPC_SHARED_MEMORY``, and
+  ``UMPIRE_ENABLE_MPI3_SHARED_MEMORY``. Ownership probing and Replay are
+  unsupported in this mode.
 
 * ``UMPIRE_ENABLE_IPC_SHARED_MEMORY``
   This option enables support for interprocess shared memory.  Currently, this

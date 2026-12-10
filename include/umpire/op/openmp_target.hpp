@@ -46,8 +46,8 @@ inline int get_device_id(const void* ptr)
     UMPIRE_ERROR(resource_error,
                  "OpenMP target operations on external device memory require an OpenMP resource context");
   }
-  auto* record = rm.findAllocationRecord(const_cast<void*>(ptr));
-  return record->strategy->getTraits().id;
+  auto record = rm.getAllocationMetadata(const_cast<void*>(ptr));
+  return record.strategy->getTraits().id;
 }
 
 /**

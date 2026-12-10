@@ -9,6 +9,7 @@ set(UMPIRE_ENABLE_SYCL ${UMPIRE_ENABLE_SYCL})
 
 set (umpire_util_headers
   AllocationHeader.hpp
+  AllocationMetadata.hpp
   AllocationMap.hpp
   AllocationRecord.hpp
   affinity.hpp

@@ -90,7 +90,10 @@ TEST_P(AllocatorTest, GetSize)
 
   m_allocator->deallocate(data);
 
+#if !defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
+  // Header lookups require a live allocation; freed headers cannot be read.
   ASSERT_ANY_THROW(m_allocator->getSize(data));
+#endif
 }
 
 TEST_P(AllocatorTest, GetName)
@@ -286,6 +289,9 @@ TEST_P(AllocatorByResourceTest, AllocateDeallocate)
 
 TEST_P(AllocatorByResourceTest, AllocateDuplicateDeallocate)
 {
+#if defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
+  GTEST_SKIP() << "Double-free detection requires an allocation registry";
+#endif
   double* data = static_cast<double*>(m_allocator->allocate(m_big * sizeof(double)));
 
   ASSERT_NE(nullptr, data);

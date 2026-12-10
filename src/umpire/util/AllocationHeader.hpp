@@ -12,6 +12,7 @@
 #include <cstring>
 #include <limits>
 
+#include "umpire/util/AllocationMetadata.hpp"
 #include "umpire/util/error.hpp"
 
 namespace umpire {
@@ -33,11 +34,7 @@ namespace util {
  *
  * This scheme requires that all memory is readable from the host.
  */
-struct AllocationHeader {
-  void* ptr;
-  std::size_t size;
-  strategy::AllocationStrategy* strategy;
-};
+using AllocationHeader = AllocationMetadata;
 
 /*!
  * \brief Alignment preserved for user pointers when the header is prepended:

@@ -98,8 +98,10 @@ TEST_P(AllocatorCTest, Introspection)
   ASSERT_EQ(total_size, umpire_allocator_get_current_size(&m_allocator));
   ASSERT_EQ(total_size, umpire_allocator_get_high_watermark(&m_allocator));
   ASSERT_EQ(count, umpire_allocator_get_allocation_count(&m_allocator));
+#if !defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
   ASSERT_FALSE(umpire_pointer_contains(data_one, data_two));
   ASSERT_FALSE(umpire_pointer_overlaps(data_one, data_two));
+#endif
   ASSERT_GE(umpire_get_process_memory_usage(), 0);
 
   ASSERT_GE(umpire_get_device_memory_usage(0), 0);
@@ -132,6 +134,8 @@ TEST_P(AllocatorCTest, IsAllocator)
   ASSERT_EQ(true, umpire_resourcemanager_is_allocator_id(&rm, id));
 }
 
+#if !defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
+// Ownership probing is intentionally absent from header-mode C bindings.
 TEST_P(AllocatorCTest, HasAllocator)
 {
   umpire_resourcemanager rm;
@@ -144,6 +148,7 @@ TEST_P(AllocatorCTest, HasAllocator)
   umpire_allocator_deallocate(&m_allocator, data);
   ASSERT_EQ(false, umpire_resourcemanager_has_allocator(&rm, (void*)data));
 }
+#endif
 
 const char* allocator_names[] = {"HOST"
 #if defined(UMPIRE_ENABLE_DEVICE)

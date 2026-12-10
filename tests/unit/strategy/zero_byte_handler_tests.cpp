@@ -24,7 +24,12 @@ TEST(ZeroByteHandlerTest, Construction)
   }
 
   for (auto& a : allocations) {
-    ASSERT_TRUE(rm.hasAllocator(a) == true);
+#if defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
+    ASSERT_EQ(alloc.getId(), rm.getAllocator(a).getId());
+    ASSERT_EQ(0, rm.getSize(a));
+#else
+    ASSERT_TRUE(rm.hasAllocator(a));
+#endif
     ASSERT_NO_THROW(alloc.deallocate(a));
   }
 }

@@ -76,7 +76,7 @@ TEST_P(IntrospectionHeaderTest, GetAllocatorByPointer)
 
   void* data = m_allocator->allocate(64);
 
-  ASSERT_TRUE(rm.hasAllocator(data));
+  ASSERT_THROW(rm.hasAllocator(data), umpire::runtime_error);
   ASSERT_EQ(m_allocator->getId(), rm.getAllocator(data).getId());
 
   m_allocator->deallocate(data);
@@ -88,10 +88,10 @@ TEST_P(IntrospectionHeaderTest, FindAllocationRecord)
 
   void* data = m_allocator->allocate(128);
 
-  auto record = rm.findAllocationRecord(data);
-  ASSERT_EQ(data, record->ptr);
-  ASSERT_EQ(128, record->size);
-  ASSERT_EQ(m_allocator->getAllocationStrategy(), record->strategy);
+  auto record = rm.getAllocationRecord(data);
+  ASSERT_EQ(data, record.ptr);
+  ASSERT_EQ(128, record.size);
+  ASSERT_EQ(m_allocator->getAllocationStrategy(), record.strategy);
 
   m_allocator->deallocate(data);
 }
@@ -185,6 +185,14 @@ TEST_P(IntrospectionHeaderTest, RegisterAllocationThrows)
   m_allocator->deallocate(data);
 }
 
+TEST_P(IntrospectionHeaderTest, PointerRelationshipsUnsupported)
+{
+  void* data = m_allocator->allocate(64);
+  EXPECT_THROW(umpire::pointer_contains(data, data), umpire::runtime_error);
+  EXPECT_THROW(umpire::pointer_overlaps(data, data), umpire::runtime_error);
+  m_allocator->deallocate(data);
+}
+
 TEST_P(IntrospectionHeaderTest, Copy)
 {
   auto& rm = umpire::ResourceManager::getInstance();
@@ -244,7 +252,7 @@ TEST(IntrospectionHeader, NullPointerHasNoAllocator)
 {
   auto& rm = umpire::ResourceManager::getInstance();
   EXPECT_FALSE(rm.hasAllocator(nullptr));
-  EXPECT_THROW(rm.findAllocationRecord(nullptr), umpire::unknown_pointer_error);
+  EXPECT_THROW(rm.getAllocationMetadata(nullptr), umpire::unknown_pointer_error);
 }
 
 TEST(IntrospectionHeader, AllocationSizeOverflow)
@@ -308,7 +316,7 @@ TEST(IntrospectionHeader, UnalignedStrategyStorage)
     }
     for (auto ptr : allocations) {
       EXPECT_EQ(100, allocator.getSize(ptr));
-      EXPECT_TRUE(rm.hasAllocator(ptr));
+      EXPECT_THROW(rm.hasAllocator(ptr), umpire::runtime_error);
       EXPECT_EQ(allocator.getId(), rm.getAllocator(ptr).getId());
       allocator.deallocate(ptr);
     }

@@ -12,7 +12,7 @@ metadata.
 If you still want basic introspection (like size and allocator queries) but
 at a lower cost, Umpire can also be built to store this metadata in a header
 in front of each allocation instead of in the allocation map; see
-:doc:`../features/introspection_header`.
+:doc:`introspection_header`.
 
 .. warning::
     Disabling introspection means that allocations from this Allocator cannot

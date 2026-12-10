@@ -166,10 +166,18 @@ if (UMPIRE_ENABLE_DOCS AND NOT ENABLE_DOXYGEN)
   please re-configure with ENABLE_DOXYGEN=ON")
 endif ()
 
-if (UMPIRE_ENABLE_INTROSPECTION_HEADER AND UMPIRE_ENABLE_BACKTRACE)
-  message(FATAL_ERROR "\
-  UMPIRE_ENABLE_INTROSPECTION_HEADER is incompatible with UMPIRE_ENABLE_BACKTRACE, \
-  please re-configure with one of them Off")
+if (UMPIRE_ENABLE_INTROSPECTION_HEADER)
+  if (UMPIRE_ENABLE_BACKTRACE)
+    message(FATAL_ERROR
+      "UMPIRE_ENABLE_INTROSPECTION_HEADER is incompatible with UMPIRE_ENABLE_BACKTRACE")
+  endif ()
+  if (UMPIRE_ENABLE_IPC_SHARED_MEMORY OR UMPIRE_ENABLE_MPI3_SHARED_MEMORY)
+    message(FATAL_ERROR
+      "UMPIRE_ENABLE_INTROSPECTION_HEADER is incompatible with "
+      "UMPIRE_ENABLE_IPC_SHARED_MEMORY and UMPIRE_ENABLE_MPI3_SHARED_MEMORY: "
+      "allocation headers contain process-local pointers. Disable both shared-memory "
+      "resources or disable introspection headers. MPI without shared-memory resources is supported.")
+  endif ()
 endif ()
 
 if (Git_FOUND)

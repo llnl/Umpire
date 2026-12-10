@@ -201,7 +201,7 @@ struct op_caller {
 
 #ifdef UMPIRE_ENABLE_BOUNDS_CHECKS
   template <typename T, typename... Args>
-  static void check_memset_bounds(T* src, const util::AllocationRecord* record, std::size_t length)
+  static void check_memset_bounds(T* src, const util::AllocationMetadata* record, std::size_t length)
   {
     std::ptrdiff_t offset = reinterpret_cast<const char*>(src) - reinterpret_cast<const char*>(record->ptr);
     if (offset < 0) {
@@ -219,8 +219,8 @@ struct op_caller {
   }
 
   template <typename T, typename... Args>
-  static void check_copy_bounds(T* src, T* dst, const util::AllocationRecord* src_record,
-                                const util::AllocationRecord* dst_record, std::size_t size)
+  static void check_copy_bounds(T* src, T* dst, const util::AllocationMetadata* src_record,
+                                const util::AllocationMetadata* dst_record, std::size_t size)
   {
     std::ptrdiff_t src_offset = reinterpret_cast<const char*>(src) - reinterpret_cast<const char*>(src_record->ptr);
     if (src_offset < 0) {
@@ -277,13 +277,13 @@ struct op_caller {
   inline static auto exec(T* src, Args... args)
   {
     auto& rm = ResourceManager::getInstance();
-    auto src_record = rm.findAllocationRecord(get_lookup_ptr(src));
-    auto p = src_record->strategy->getPlatform();
+    auto src_record = rm.getAllocationMetadata(get_lookup_ptr(src));
+    auto p = src_record.strategy->getPlatform();
 
     if constexpr (is_memset_op()) {
 #ifdef UMPIRE_ENABLE_BOUNDS_CHECKS
       std::size_t length = get_arg<1>(args...);
-      check_memset_bounds(src, src_record, length);
+      check_memset_bounds(src, &src_record, length);
 #endif
     }
 
@@ -294,13 +294,13 @@ struct op_caller {
   inline static auto exec(T* src, Args... args, camp::resources::Resource& ctx)
   {
     auto& rm = ResourceManager::getInstance();
-    auto src_record = rm.findAllocationRecord(get_lookup_ptr(src));
-    auto p = src_record->strategy->getPlatform();
+    auto src_record = rm.getAllocationMetadata(get_lookup_ptr(src));
+    auto p = src_record.strategy->getPlatform();
 
     if constexpr (is_memset_op()) {
 #ifdef UMPIRE_ENABLE_BOUNDS_CHECKS
       std::size_t length = get_arg<1>(args...);
-      check_memset_bounds(src, src_record, length);
+      check_memset_bounds(src, &src_record, length);
 #endif
     }
 
@@ -311,17 +311,17 @@ struct op_caller {
   inline static auto exec(T* src, T* dst, Args... args)
   {
     auto& rm = ResourceManager::getInstance();
-    auto src_record = rm.findAllocationRecord(src);
-    auto dst_record = rm.findAllocationRecord(dst);
+    auto src_record = rm.getAllocationMetadata(src);
+    auto dst_record = rm.getAllocationMetadata(dst);
 
-    auto p1 = src_record->strategy->getPlatform();
-    auto p2 = dst_record->strategy->getPlatform();
+    auto p1 = src_record.strategy->getPlatform();
+    auto p2 = dst_record.strategy->getPlatform();
 
     if constexpr (std::is_same_v<Op<resource::host_platform, resource::host_platform>,
                                  copy<resource::host_platform, resource::host_platform>>) {
 #ifdef UMPIRE_ENABLE_BOUNDS_CHECKS
       std::size_t size = get_arg<0>(args...);
-      check_copy_bounds(src, dst, src_record, dst_record, size);
+      check_copy_bounds(src, dst, &src_record, &dst_record, size);
 #endif
     }
 
@@ -332,17 +332,17 @@ struct op_caller {
   inline static auto exec(T* src, T* dst, Args... args, camp::resources::Resource& ctx)
   {
     auto& rm = ResourceManager::getInstance();
-    auto src_record = rm.findAllocationRecord(src);
-    auto dst_record = rm.findAllocationRecord(dst);
+    auto src_record = rm.getAllocationMetadata(src);
+    auto dst_record = rm.getAllocationMetadata(dst);
 
-    auto p1 = src_record->strategy->getPlatform();
-    auto p2 = dst_record->strategy->getPlatform();
+    auto p1 = src_record.strategy->getPlatform();
+    auto p2 = dst_record.strategy->getPlatform();
 
     if constexpr (std::is_same_v<Op<resource::host_platform, resource::host_platform>,
                                  copy<resource::host_platform, resource::host_platform>>) {
 #ifdef UMPIRE_ENABLE_BOUNDS_CHECKS
       std::size_t size = get_arg<0>(args...);
-      check_copy_bounds(src, dst, src_record, dst_record, size);
+      check_copy_bounds(src, dst, &src_record, &dst_record, size);
 #endif
     }
 
@@ -359,19 +359,19 @@ void record_copy(T* src, T* dst, std::size_t len, bool async = false)
 {
   umpire::event::record([&](auto& event) {
     auto& rm = ResourceManager::getInstance();
-    auto src_record = rm.findAllocationRecord(src);
-    auto dst_record = rm.findAllocationRecord(dst);
+    auto src_record = rm.getAllocationMetadata(src);
+    auto dst_record = rm.getAllocationMetadata(dst);
     event.name("copy")
         .category(event::category::operation)
         .arg("src", static_cast<void*>(src))
         .arg("dst", static_cast<void*>(dst))
-        .arg("src_offset", reinterpret_cast<char*>(src) - static_cast<char*>(src_record->ptr))
-        .arg("dst_offset", reinterpret_cast<char*>(dst) - static_cast<char*>(dst_record->ptr))
+        .arg("src_offset", reinterpret_cast<char*>(src) - static_cast<char*>(src_record.ptr))
+        .arg("dst_offset", reinterpret_cast<char*>(dst) - static_cast<char*>(dst_record.ptr))
         .arg("size", get_size<T>(len))
-        .arg("src_allocator_ref", static_cast<void*>(src_record->strategy))
-        .arg("dst_allocator_ref", static_cast<void*>(dst_record->strategy))
-        .tag("src_allocator_name", src_record->strategy->getName())
-        .tag("dst_allocator_name", dst_record->strategy->getName())
+        .arg("src_allocator_ref", static_cast<void*>(src_record.strategy))
+        .arg("dst_allocator_ref", static_cast<void*>(dst_record.strategy))
+        .tag("src_allocator_name", src_record.strategy->getName())
+        .tag("dst_allocator_name", dst_record.strategy->getName())
         .tag("replay", "true");
     if (async) {
       event.tag("async", "true");
@@ -383,14 +383,14 @@ template <typename T, typename V>
 void record_memset(T* ptr, V value, std::size_t len, bool async = false)
 {
   umpire::event::record([&](auto& event) {
-    auto record = ResourceManager::getInstance().findAllocationRecord(ptr);
+    auto record = ResourceManager::getInstance().getAllocationMetadata(ptr);
     event.name("memset")
         .category(event::category::operation)
         .arg("ptr", static_cast<void*>(ptr))
         .arg("value", static_cast<int>(value))
         .arg("size", get_size<T>(len))
-        .arg("allocator_ref", static_cast<void*>(record->strategy))
-        .tag("allocator_name", record->strategy->getName())
+        .arg("allocator_ref", static_cast<void*>(record.strategy))
+        .tag("allocator_name", record.strategy->getName())
         .tag("replay", "true");
     if (async) {
       event.tag("async", "true");
@@ -602,10 +602,10 @@ PtrType* op::reallocate<Platform>::reallocate_impl_sync(PtrType** ptr_ptr, std::
   auto& rm = ResourceManager::getInstance();
   Allocator allocator = rm.getAllocator(current_ptr);
 
-  auto alloc_record = rm.findAllocationRecord(current_ptr);
-  if (current_ptr != alloc_record->ptr) {
+  auto alloc_record = rm.getAllocationMetadata(current_ptr);
+  if (current_ptr != alloc_record.ptr) {
     UMPIRE_ERROR(runtime_error, fmt::format("Cannot reallocate an offset ptr (ptr={}, base={})",
-                                            reinterpret_cast<void*>(current_ptr), alloc_record->ptr));
+                                            reinterpret_cast<void*>(current_ptr), alloc_record.ptr));
   }
 
   std::size_t old_size = rm.getSize(current_ptr);
@@ -658,10 +658,10 @@ camp::resources::EventProxy<camp::resources::Resource> op::reallocate<Platform>:
   auto& rm = ResourceManager::getInstance();
   Allocator allocator = rm.getAllocator(current_ptr);
 
-  auto alloc_record = rm.findAllocationRecord(current_ptr);
-  if (current_ptr != alloc_record->ptr) {
+  auto alloc_record = rm.getAllocationMetadata(current_ptr);
+  if (current_ptr != alloc_record.ptr) {
     UMPIRE_ERROR(runtime_error, fmt::format("Cannot reallocate an offset ptr (ptr={}, base={})",
-                                            reinterpret_cast<void*>(current_ptr), alloc_record->ptr));
+                                            reinterpret_cast<void*>(current_ptr), alloc_record.ptr));
   }
 
   std::size_t old_size = rm.getSize(current_ptr);

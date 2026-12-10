@@ -264,7 +264,9 @@ module umpire_mod
         procedure :: get_allocator_for_ptr => resourcemanager_get_allocator_for_ptr
         procedure :: is_allocator_name => resourcemanager_is_allocator_name
         procedure :: is_allocator_id => resourcemanager_is_allocator_id
+#if !defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
         procedure :: has_allocator => resourcemanager_has_allocator
+#endif
         procedure :: copy_all => resourcemanager_copy_all
         procedure :: copy_with_size => resourcemanager_copy_with_size
         procedure :: memset_all => resourcemanager_memset_all
@@ -1549,6 +1551,7 @@ module umpire_mod
             logical(C_BOOL) :: SHT_rv
         end function c_resourcemanager_is_allocator_id
 
+#if !defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
         function c_resourcemanager_has_allocator(self, ptr) &
                 result(SHT_rv) &
                 bind(C, name="umpire_resourcemanager_has_allocator")
@@ -1559,6 +1562,7 @@ module umpire_mod
             type(C_PTR), value, intent(IN) :: ptr
             logical(C_BOOL) :: SHT_rv
         end function c_resourcemanager_has_allocator
+#endif
 
         subroutine c_resourcemanager_copy_all(self, src_ptr, dst_ptr) &
                 bind(C, name="umpire_resourcemanager_copy_all")
@@ -4045,6 +4049,7 @@ contains
         ! splicer end class.ResourceManager.method.is_allocator_id
     end function resourcemanager_is_allocator_id
 
+#if !defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
     function resourcemanager_has_allocator(obj, ptr) &
             result(SHT_rv)
         use iso_c_binding, only : C_BOOL, C_PTR
@@ -4055,6 +4060,7 @@ contains
         SHT_rv = c_resourcemanager_has_allocator(obj%cxxmem, ptr)
         ! splicer end class.ResourceManager.method.has_allocator
     end function resourcemanager_has_allocator
+#endif
 
     subroutine resourcemanager_copy_all(obj, src_ptr, dst_ptr)
         use iso_c_binding, only : C_PTR

@@ -234,6 +234,19 @@ blt_add_test(
   NAME static_initialization_test
   COMMAND static_initialization_test)
 
+blt_add_executable(
+  NAME allocation_metadata_tests
+  SOURCES allocation_metadata_tests.cpp
+  DEPENDS_ON ${integration_tests_depends})
+
+blt_add_target_compile_flags(
+  TO allocation_metadata_tests
+  FLAGS ${UMPIRE_DISABLE_DEPRECATED_WARNINGS_FLAG})
+
+blt_add_test(
+  NAME allocation_metadata_tests
+  COMMAND allocation_metadata_tests)
+
 if (UMPIRE_ENABLE_INTROSPECTION_HEADER)
   blt_add_executable(
     NAME introspection_header_tests

@@ -22,6 +22,7 @@
 #include "umpire/resource/MemoryResourceTypes.hpp"
 #include "umpire/strategy/AllocationStrategy.hpp"
 #include "umpire/util/AllocationMap.hpp"
+#include "umpire/util/AllocationMetadata.hpp"
 
 namespace umpire {
 
@@ -229,6 +230,10 @@ class ResourceManager {
    * \brief Does the given pointer have an associated Allocator.
    *
    * \return True if the pointer has an associated Allocator.
+   *
+   * With UMPIRE_ENABLE_INTROSPECTION_HEADER, nullptr returns false and every
+   * non-null pointer throws runtime_error without being dereferenced. General
+   * ownership probing requires an allocation registry and is unsupported.
    */
   bool hasAllocator(void* ptr);
 
@@ -248,8 +253,28 @@ class ResourceManager {
    * \brief Find the allocation record associated with an address ptr.
    *
    * \return the record if found, or throws an exception if not found.
+   *
+   * Unsupported with UMPIRE_ENABLE_INTROSPECTION_HEADER: use getAllocationRecord
+   * or getAllocationMetadata to obtain a caller-owned snapshot instead.
    */
   const util::AllocationRecord* findAllocationRecord(void* ptr) const;
+
+  /*!
+   * \brief Return a caller-owned allocation record snapshot.
+   *
+   * In header mode, ptr must be a live, tracked base pointer returned by Umpire;
+   * names and backtraces are unavailable. This is not an ownership probe.
+   * The snapshot does not extend the allocation or strategy lifetime.
+   */
+  util::AllocationRecord getAllocationRecord(void* ptr) const;
+
+  /*!
+   * \brief Return only the pointer, size and strategy, without copying names
+   * or backtraces. Header mode reads these fields directly from the header.
+   *
+   * The same pointer and lifetime requirements as getAllocationRecord apply.
+   */
+  util::AllocationMetadata getAllocationMetadata(void* ptr) const;
 
   /*!
    * \brief Copy size bytes of data from src_ptr to dst_ptr.
@@ -444,15 +469,10 @@ class ResourceManager {
   strategy::AllocationStrategy* findAllocatorForId(int id);
   strategy::AllocationStrategy* getAllocationStrategy(const std::string& name);
 
-  /*!
-   * \brief Find the allocation record for the given pointer.
-   *
-   * With UMPIRE_ENABLE_INTROSPECTION_HEADER, the record is reconstructed
-   * from the allocation header into thread-local storage, so the returned
-   * pointer is a transient view that is only valid until a small number of
-   * subsequent lookups on the same thread.
-   */
-  util::AllocationRecord* findAllocationRecordInternal(void* ptr) const;
+  // Legacy memory operations accept AllocationRecord*. Own a local record in
+  // header mode and borrow the map's record in default mode.
+  struct AllocationRecordHandle;
+  AllocationRecordHandle findAllocationRecordInternal(void* ptr) const;
 
   bool isBuiltinAllocator(strategy::AllocationStrategy* strategy);
 
