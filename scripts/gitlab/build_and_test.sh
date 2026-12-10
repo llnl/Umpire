@@ -477,6 +477,11 @@ then
             section_end ; print_error "Running make for using-with-cmake test"
             exit 1
         fi
+
+        if ! ./using-with-cmake; then
+            section_end ; print_error "Running using-with-cmake test executable"
+            exit 1
+        fi
         section_end
     fi
 fi
