@@ -1480,6 +1480,7 @@ bool umpire_resourcemanager_is_allocator_id(
     // splicer end class.ResourceManager.method.is_allocator_id
 }
 
+#if !defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
 bool umpire_resourcemanager_has_allocator(umpire_resourcemanager * self,
     void * ptr)
 {
@@ -1490,6 +1491,7 @@ bool umpire_resourcemanager_has_allocator(umpire_resourcemanager * self,
     return SHC_rv;
     // splicer end class.ResourceManager.method.has_allocator
 }
+#endif  // if !defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
 
 void umpire_resourcemanager_copy_all(umpire_resourcemanager * self,
     void * src_ptr, void * dst_ptr)

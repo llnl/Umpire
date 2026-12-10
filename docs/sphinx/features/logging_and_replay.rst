@@ -20,6 +20,11 @@ output.
 
 Replay
 -------
+.. warning::
+    Replay is not supported with ``UMPIRE_ENABLE_INTROSPECTION_HEADER=On``.
+    Build with introspection headers disabled to use Replay. See
+    :doc:`introspection_header` for the supported header-mode operations.
+
 Umpire provides a lightweight replay capability that can be used to investigate
 performance of particular allocation patterns and reproduce bugs. By running an
 executable that uses Umpire with the environment variable ``UMPIRE_REPLAY`` set

@@ -11,7 +11,33 @@ module umpire_aligned_pool_fortran_tests
   use umpire_mod
   implicit none
 
+  interface
+    function header_size() bind(C, name="umpire_test_header_size") result(n)
+      import C_SIZE_T
+      integer(C_SIZE_T) :: n
+    end function
+    function header_alignment() bind(C, name="umpire_test_header_alignment") result(n)
+      import C_SIZE_T
+      integer(C_SIZE_T) :: n
+    end function
+  end interface
+
 contains
+
+  subroutine check_alignment(ptr, alignment, tracked)
+    integer(C_INTPTR_T), intent(in) :: ptr
+    integer(C_SIZE_T), intent(in) :: alignment
+    logical, intent(in) :: tracked
+    integer(C_INTPTR_T) :: padding
+    padding = 0
+    if (tracked) padding = int(header_size(), C_INTPTR_T)
+    call assert_equals(0, int(mod(ptr - padding, int(alignment, C_INTPTR_T))), &
+                       "Underlying storage must preserve the requested alignment")
+    if (padding /= 0) then
+      call assert_equals(0, int(mod(ptr, int(header_alignment(), C_INTPTR_T))), &
+                         "User pointer must preserve header alignment")
+    endif
+  end subroutine check_alignment
 
   subroutine test_list_pool_aligned
     use iso_c_binding
@@ -47,8 +73,7 @@ contains
     ! Check alignment - convert pointer to integer and check modulo
     array_ptr = c_loc(array)
     ptr_int = transfer(array_ptr, ptr_int)
-    call assert_equals(0, int(mod(ptr_int, int(alignment, C_INTPTR_T))), &
-                       "Allocation should be aligned to 64 bytes")
+    call check_alignment(ptr_int, alignment, .true.)
 
     ! Deallocate
     call pool_allocator%deallocate(array)
@@ -92,8 +117,7 @@ contains
     ! Check alignment
     array_ptr = c_loc(array)
     ptr_int = transfer(array_ptr, ptr_int)
-    call assert_equals(0, int(mod(ptr_int, int(alignment, C_INTPTR_T))), &
-                       "Allocation should be aligned to 128 bytes")
+    call check_alignment(ptr_int, alignment, .true.)
 
     ! Deallocate
     call pool_allocator%deallocate(array)
@@ -137,8 +161,7 @@ contains
     ! Check alignment
     array_ptr = c_loc(array)
     ptr_int = transfer(array_ptr, ptr_int)
-    call assert_equals(0, int(mod(ptr_int, int(alignment, C_INTPTR_T))), &
-                       "Allocation should be aligned to 256 bytes")
+    call check_alignment(ptr_int, alignment, .true.)
 
     ! Deallocate
     call pool_allocator%deallocate(array)
@@ -182,8 +205,7 @@ contains
     ! Check alignment
     array_ptr = c_loc(array)
     ptr_int = transfer(array_ptr, ptr_int)
-    call assert_equals(0, int(mod(ptr_int, int(alignment, C_INTPTR_T))), &
-                       "Untracked allocation should be aligned to 64 bytes")
+    call check_alignment(ptr_int, alignment, .false.)
 
     ! Deallocate
     call pool_allocator%deallocate(array)
@@ -227,8 +249,7 @@ contains
     ! Check alignment
     array_ptr = c_loc(array)
     ptr_int = transfer(array_ptr, ptr_int)
-    call assert_equals(0, int(mod(ptr_int, int(alignment, C_INTPTR_T))), &
-                       "Untracked allocation should be aligned to 128 bytes")
+    call check_alignment(ptr_int, alignment, .false.)
 
     ! Deallocate
     call pool_allocator%deallocate(array)
@@ -272,8 +293,7 @@ contains
     ! Check alignment
     array_ptr = c_loc(array)
     ptr_int = transfer(array_ptr, ptr_int)
-    call assert_equals(0, int(mod(ptr_int, int(alignment, C_INTPTR_T))), &
-                       "Untracked allocation should be aligned to 256 bytes")
+    call check_alignment(ptr_int, alignment, .false.)
 
     ! Deallocate
     call pool_allocator%deallocate(array)
@@ -315,22 +335,19 @@ contains
     call assert_true(associated(array1))
     array_ptr = c_loc(array1)
     ptr_int = transfer(array_ptr, ptr_int)
-    call assert_equals(0, int(mod(ptr_int, int(alignment, C_INTPTR_T))), &
-                       "First allocation should be aligned")
+    call check_alignment(ptr_int, alignment, .true.)
 
     call pool_allocator%allocate(array2, [100])
     call assert_true(associated(array2))
     array_ptr = c_loc(array2)
     ptr_int = transfer(array_ptr, ptr_int)
-    call assert_equals(0, int(mod(ptr_int, int(alignment, C_INTPTR_T))), &
-                       "Second allocation should be aligned")
+    call check_alignment(ptr_int, alignment, .true.)
 
     call pool_allocator%allocate(array3, [200])
     call assert_true(associated(array3))
     array_ptr = c_loc(array3)
     ptr_int = transfer(array_ptr, ptr_int)
-    call assert_equals(0, int(mod(ptr_int, int(alignment, C_INTPTR_T))), &
-                       "Third allocation should be aligned")
+    call check_alignment(ptr_int, alignment, .true.)
 
     ! Deallocate all
     call pool_allocator%deallocate(array1)

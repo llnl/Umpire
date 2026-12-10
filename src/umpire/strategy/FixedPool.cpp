@@ -12,6 +12,7 @@
 #include <cstring>
 #include <sstream>
 
+#include "umpire/util/AllocationHeader.hpp"
 #include "umpire/util/Macros.hpp"
 #include "umpire/util/find_first_set.hpp"
 
@@ -125,7 +126,13 @@ void* FixedPool::allocate(std::size_t bytes)
 {
   // Check that bytes passed matches m_obj_bytes or bytes was not passed
   // (default = 0)
+#if defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
+  // A tracked zero-byte allocation still needs room for its header.
+  UMPIRE_ASSERT(!bytes || bytes == m_obj_bytes ||
+                (bytes == util::allocation_header_size && bytes <= m_obj_bytes));
+#else
   UMPIRE_ASSERT(!bytes || bytes == m_obj_bytes);
+#endif
 
   void* ptr = nullptr;
 

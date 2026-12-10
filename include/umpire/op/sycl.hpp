@@ -58,8 +58,8 @@ inline sycl::queue& get_queue_for_ptr(const void* ptr)
   if (!rm.hasAllocator(const_cast<void*>(ptr))) {
     UMPIRE_ERROR(resource_error, "SYCL operations on external device memory require a SYCL resource context");
   }
-  auto* record = rm.findAllocationRecord(const_cast<void*>(ptr));
-  auto* queue = record->strategy->getTraits().queue;
+  auto record = rm.getAllocationMetadata(const_cast<void*>(ptr));
+  auto* queue = record.strategy->getTraits().queue;
   if (!queue) {
     UMPIRE_ERROR(resource_error, fmt::format("No SYCL queue bound to allocation strategy for ptr={}", fmt::ptr(ptr)));
   }

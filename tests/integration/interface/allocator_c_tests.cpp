@@ -7,6 +7,7 @@
 #include "gtest/gtest.h"
 #include "umpire/config.hpp"
 #include "umpire/interface/c_fortran/umpire.h"
+#include "umpire/util/AllocationHeader.hpp"
 
 static int unique_name = 0;
 
@@ -97,8 +98,10 @@ TEST_P(AllocatorCTest, Introspection)
   ASSERT_EQ(total_size, umpire_allocator_get_current_size(&m_allocator));
   ASSERT_EQ(total_size, umpire_allocator_get_high_watermark(&m_allocator));
   ASSERT_EQ(count, umpire_allocator_get_allocation_count(&m_allocator));
+#if !defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
   ASSERT_FALSE(umpire_pointer_contains(data_one, data_two));
   ASSERT_FALSE(umpire_pointer_overlaps(data_one, data_two));
+#endif
   ASSERT_GE(umpire_get_process_memory_usage(), 0);
 
   ASSERT_GE(umpire_get_device_memory_usage(0), 0);
@@ -131,6 +134,8 @@ TEST_P(AllocatorCTest, IsAllocator)
   ASSERT_EQ(true, umpire_resourcemanager_is_allocator_id(&rm, id));
 }
 
+#if !defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
+// Ownership probing is intentionally absent from header-mode C bindings.
 TEST_P(AllocatorCTest, HasAllocator)
 {
   umpire_resourcemanager rm;
@@ -143,6 +148,7 @@ TEST_P(AllocatorCTest, HasAllocator)
   umpire_allocator_deallocate(&m_allocator, data);
   ASSERT_EQ(false, umpire_resourcemanager_has_allocator(&rm, (void*)data));
 }
+#endif
 
 const char* allocator_names[] = {"HOST"
 #if defined(UMPIRE_ENABLE_DEVICE)
@@ -306,7 +312,11 @@ class FixedPoolAllocatorCTest : public ::testing::TestWithParam<const char*> {
     umpire_resourcemanager_get_instance(&rm);
     umpire_resourcemanager_get_allocator_by_name(&rm, GetParam(), &m_allocator);
     ;
-    umpire_resourcemanager_make_allocator_fixed_pool(&rm, pool_name.c_str(), m_allocator, m_big, &m_pool);
+    std::size_t object_size = m_big;
+#if defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
+    object_size += umpire::util::allocation_header_size;
+#endif
+    umpire_resourcemanager_make_allocator_fixed_pool(&rm, pool_name.c_str(), m_allocator, object_size, &m_pool);
   }
 
   virtual void TearDown()
@@ -412,11 +422,16 @@ TEST(Allocators, RegisterAllocation)
 
   double d = 1.0;
 
+#if defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
+  ASSERT_THROW(umpire_resourcemanager_register_allocation(&rm, &d, sizeof(double), allocator), umpire::runtime_error);
+  ASSERT_THROW(umpire_resourcemanager_deregister_allocation(&rm, &d), umpire::runtime_error);
+#else
   ASSERT_NO_THROW(umpire_resourcemanager_register_allocation(&rm, &d, sizeof(double), allocator));
 
   ASSERT_TRUE(umpire_resourcemanager_has_allocator(&rm, &d));
 
   ASSERT_NO_THROW(umpire_resourcemanager_deregister_allocation(&rm, &d));
+#endif
 
   umpire_allocator_delete(&allocator);
 }

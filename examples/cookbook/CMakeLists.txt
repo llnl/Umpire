@@ -18,6 +18,12 @@ blt_add_executable(
   DEPENDS_ON ${cookbook_depends})
 list(APPEND umpire_cookbooks recipe_no_introspection)
 
+blt_add_executable(
+  NAME recipe_introspection_header
+  SOURCES recipe_introspection_header.cpp
+  DEPENDS_ON ${cookbook_depends})
+list(APPEND umpire_cookbooks recipe_introspection_header)
+
 if (UMPIRE_ENABLE_NUMA)
   blt_add_executable(
     NAME recipe_move_between_numa

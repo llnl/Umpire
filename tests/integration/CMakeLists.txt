@@ -235,13 +235,47 @@ blt_add_test(
   COMMAND static_initialization_test)
 
 blt_add_executable(
-  NAME introspection_tests
-  SOURCES introspection_tests.cpp
+  NAME allocation_metadata_tests
+  SOURCES allocation_metadata_tests.cpp
   DEPENDS_ON ${integration_tests_depends})
 
+blt_add_target_compile_flags(
+  TO allocation_metadata_tests
+  FLAGS ${UMPIRE_DISABLE_DEPRECATED_WARNINGS_FLAG})
+
 blt_add_test(
-  NAME introspection_tests
-  COMMAND introspection_tests)
+  NAME allocation_metadata_tests
+  COMMAND allocation_metadata_tests)
+
+if (UMPIRE_ENABLE_INTROSPECTION_HEADER)
+  blt_add_executable(
+    NAME introspection_header_tests
+    SOURCES introspection_header_tests.cpp
+    DEPENDS_ON ${integration_tests_depends})
+
+  # These tests intentionally exercise the legacy ResourceManager API too.
+  blt_add_target_compile_flags(
+    TO introspection_header_tests
+    FLAGS ${UMPIRE_DISABLE_DEPRECATED_WARNINGS_FLAG})
+
+  target_include_directories(
+    introspection_header_tests
+    PRIVATE
+    ${PROJECT_BINARY_DIR}/include)
+
+  blt_add_test(
+    NAME introspection_header_tests
+    COMMAND introspection_header_tests)
+else ()
+  blt_add_executable(
+    NAME introspection_tests
+    SOURCES introspection_tests.cpp
+    DEPENDS_ON ${integration_tests_depends})
+
+  blt_add_test(
+    NAME introspection_tests
+    COMMAND introspection_tests)
+endif ()
 
 blt_add_executable(
   NAME destroy_allocator_tests

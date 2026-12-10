@@ -6,17 +6,25 @@
 //////////////////////////////////////////////////////////////////////////////
 #include "gtest/gtest.h"
 #include "umpire/ResourceManager.hpp"
+#include "umpire/alloc/MallocAllocator.hpp"
 #include "umpire/op.hpp"
+#include "umpire/resource/DefaultMemoryResource.hpp"
 #include "umpire/resource/NullMemoryResource.hpp"
 #include "umpire/strategy/QuickPool.hpp"
 
 namespace {
 
-// Reserve inaccessible memory with a non-host platform without requiring a GPU.
-class UndefinedPlatformResource : public umpire::resource::NullMemoryResource {
+// Test a non-host platform without requiring a GPU. Header introspection
+// requires host-readable storage even for this synthetic resource.
+#if defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
+using TestMemoryResource = umpire::resource::DefaultMemoryResource<umpire::alloc::MallocAllocator>;
+#else
+using TestMemoryResource = umpire::resource::NullMemoryResource;
+#endif
+class UndefinedPlatformResource : public TestMemoryResource {
  public:
   UndefinedPlatformResource(const std::string& name, int id)
-      : NullMemoryResource(umpire::Platform::undefined, name, id, {})
+      : TestMemoryResource(umpire::Platform::undefined, name, id, {})
   {
   }
 };
@@ -40,7 +48,7 @@ class ReallocatePlatform : public ::testing::TestWithParam<bool> {
 
 TEST_P(ReallocatePlatform, NullTypedPointerUsesRequestedHostPlatform)
 {
-  // This resource has an undefined platform and reserves inaccessible memory.
+  // This resource has an undefined platform.
   // Explicit HOST must override this otherwise valid global default.
   rm.setDefaultAllocator(other_allocator());
   int* ptr = nullptr;

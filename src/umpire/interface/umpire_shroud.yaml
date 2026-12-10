@@ -610,6 +610,7 @@ declarations:
           function_suffix: _id
 
       - decl: bool hasAllocator(void* ptr)
+        cpp_if: if !defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
 
       - decl: void copy(void* src_ptr, void* dst_ptr, size_t size=0)
         default_arg_suffix:

@@ -22,6 +22,7 @@
 #endif
 
 // splicer begin class.ResourceManager.CXX_declarations
+#include "umpire/config.hpp"
 // splicer end class.ResourceManager.CXX_declarations
 
 #ifdef __cplusplus
@@ -369,8 +370,10 @@ bool umpire_resourcemanager_is_allocator_name_bufferify(
 bool umpire_resourcemanager_is_allocator_id(
     umpire_resourcemanager * self, int id);
 
+#if !defined(UMPIRE_ENABLE_INTROSPECTION_HEADER)
 bool umpire_resourcemanager_has_allocator(umpire_resourcemanager * self,
     void * ptr);
+#endif
 
 void umpire_resourcemanager_copy_all(umpire_resourcemanager * self,
     void * src_ptr, void * dst_ptr);

@@ -25,7 +25,8 @@ if (UMPIRE_ENABLE_FORTRAN)
   set_source_files_properties(
     wrapfumpire.f
     PROPERTIES
-    Fortran_FORMAT FREE)
+    Fortran_FORMAT FREE
+    Fortran_PREPROCESS ON)
 endif ()
     
 set_source_files_properties(
@@ -44,6 +45,11 @@ blt_add_library(
   SOURCES ${umpire_interface_c_fortran_sources}
   DEPENDS_ON ${umpire_interface_c_fortran_depends}
   OBJECT TRUE)
+
+if (UMPIRE_ENABLE_INTROSPECTION_HEADER)
+  target_compile_definitions(umpire_interface PRIVATE
+    $<$<COMPILE_LANGUAGE:Fortran>:UMPIRE_ENABLE_INTROSPECTION_HEADER>)
+endif()
 
 target_include_directories(
   umpire_interface

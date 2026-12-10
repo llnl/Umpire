@@ -7,6 +7,55 @@ on:
   pull_request:
 name: Build
 jobs:
+  introspection_headers:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        new_ops: ['OFF', 'ON']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - run: sudo apt-get update && sudo apt-get install -y gfortran ninja-build
+      - name: Configure headers with C and Fortran
+        run: >-
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
+          -DENABLE_FORTRAN=ON -DCMAKE_Fortran_COMPILER=gfortran
+          -DUMPIRE_ENABLE_C=ON -DUMPIRE_ENABLE_TOOLS=ON
+          -DUMPIRE_ENABLE_INTROSPECTION_HEADER=ON
+          -DUMPIRE_RM_USE_NEW_OPS=${{ matrix.new_ops }}
+      - run: cmake --build build --parallel 4
+      - name: Require header and Fortran coverage
+        run: |
+          ctest --test-dir build --output-on-failure --no-tests=error -R '^introspection_header_tests$'
+          ctest --test-dir build --output-on-failure --no-tests=error -R '^introspection_fortran_tests$'
+          ctest --test-dir build --output-on-failure --no-tests=error -R '^aligned_pool_fortran_tests$'
+      - name: Run supported suite (Replay is unsupported with headers)
+        run: ctest --test-dir build --output-on-failure --no-tests=error -E '^replay_tests$'
+  introspection_headers_sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Configure Clang ASan and UBSan
+        run: >-
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+          -DCMAKE_C_FLAGS='-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer'
+          -DCMAKE_CXX_FLAGS='-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer'
+          -DUMPIRE_ENABLE_ASAN=ON -DUMPIRE_ENABLE_C=ON
+          -DUMPIRE_ENABLE_INTROSPECTION_HEADER=ON
+          -DUMPIRE_RM_USE_NEW_OPS=OFF
+      - run: cmake --build build --parallel 4
+      - name: Run supported suite under ASan and UBSan
+        run: >-
+          ctest --test-dir build --output-on-failure --no-tests=error
+          -E '^replay_tests$'
   build_docker:
     strategy:
       matrix:

@@ -12,6 +12,10 @@
 // invalid member calls for these overloads in the generated bufferify helpers,
 // so provide the exact wrapper bodies here.
 
+// splicer begin class.ResourceManager.CXX_declarations
+#include "umpire/config.hpp"
+// splicer end class.ResourceManager.CXX_declarations
+
 // splicer begin class.ResourceManager.method.make_allocator_list_pool_untracked_bufferify
 const std::string SHCXX_name(name, Lname);
 umpire::Allocator * SHCXX_allocator =

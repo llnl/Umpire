@@ -21,6 +21,10 @@ endif ()
 set (fortran_tests_depends
   umpire fruit)
 
+if (UMPIRE_ENABLE_INTROSPECTION_HEADER)
+  list(APPEND fortran_test_defines -DUMPIRE_ENABLE_INTROSPECTION_HEADER)
+endif()
+
 if (UMPIRE_ENABLE_CUDA)
   set (fortran_tests_depends
     ${fortran_tests_depends}
@@ -95,7 +99,7 @@ blt_add_test(
 
 blt_add_executable(
   NAME aligned_pool_fortran_tests
-  SOURCES aligned_pool_fortran_tests.F
+  SOURCES aligned_pool_fortran_tests.F introspection_test_helpers.cpp
   DEFINES ${fortran_test_defines}
   DEPENDS_ON ${fortran_tests_depends})
 
