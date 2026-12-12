@@ -6,15 +6,13 @@ name: CUDA tests (simulated H100)
 # hardware-specific behavior or timing, so it complements real-GPU testing and
 # does not replace it.
 
+# It only runs on request: from the Actions tab (workflow_dispatch), or when a
+# maintainer adds the "gpu-sim" label to a pull request. It does not run on
+# pushes to a pull request, nor for a label other than "gpu-sim".
 on:
   workflow_dispatch:
   pull_request:
-    paths:
-      - "src/**"
-      - "tests/**"
-      - "cmake/**"
-      - "CMakeLists.txt"
-      - ".github/workflows/gpu-sim.yml"
+    types: [labeled]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -26,11 +24,14 @@ permissions:
 jobs:
   cuda-sim:
     name: CUDA 13.0, simulated H100
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.label.name == 'gpu-sim'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           submodules: recursive
           persist-credentials: false
@@ -47,8 +48,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ccache ninja-build
 
+      # Caches are scoped by GitHub: a run for a pull request reads caches of its
+      # own merge ref and of the base branch, and writes only to its own merge
+      # ref, so a fork's pull request cannot add a cache that develop reads.
       - name: Restore ccache
-        uses: actions/cache@v4
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
         with:
           path: ~/.cache/ccache
           key: ccache-gpu-sim-${{ github.sha }}
