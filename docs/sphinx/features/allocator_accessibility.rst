@@ -40,13 +40,14 @@ In this case, the cmake flag, ``UMPIRE_ENABLE_INACCESSIBILITY_TESTS``, will need
 Build and Run Configuration
 ---------------------------
 
-To build and run these files, either use uberenv or the appropriate cmake flags for the 
+To build and run these files, either use ``rad-bat`` with an appropriate
+host-config or set the appropriate CMake flags for the
 desired platform and then run ``ctest -T test -R allocator_accessibility_tests --output-on-failure`` 
 for the test code and ``./bin/alloc_access`` for the example code.
 
 .. note::
-   The `Developer's Guide <../developer/uberenv.html>`_ shows
-   how to configure Umpire with uberenv to build with different CAMP platforms.
+   The :doc:`rad-bat guide <../developer/rad_bat>` shows how to generate or
+   reuse a host-config for different platforms.
 
 Below, the ``allocator_access.cpp`` code is shown to demonstrate how this functionality can be 
 used during development.
