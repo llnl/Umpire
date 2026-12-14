@@ -57,7 +57,35 @@ def cmake_from_host_config(path):
 
 def enabled(path, name):
     text = path.read_text(encoding="utf-8", errors="replace")
-    return re.search(r"{}[^\n]*\bON\b".format(re.escape(name)), text, re.IGNORECASE) is not None
+    pattern = re.compile(
+        r'^[ \t]*set[ \t]*\([ \t]*{}\s+(?P<value>"(?:\\.|[^"\\])*"|[^\s\)]+)'.format(
+            re.escape(name)
+        ),
+        re.IGNORECASE | re.MULTILINE,
+    )
+    matches = list(pattern.finditer(text))
+    if not matches:
+        return False
+    values = []
+    for match in matches:
+        value = match.group("value")
+        if value.startswith('"') and value.endswith('"'):
+            value = value[1:-1]
+        values.append(value.upper())
+    if len(set(values)) != 1:
+        raise BuildError("host-config assigns conflicting values to {}".format(name))
+    value = values[0]
+    if value in {"1", "ON", "YES", "TRUE", "Y"}:
+        return True
+    if value in {"0", "OFF", "NO", "FALSE", "N", "IGNORE", "NOTFOUND", ""}:
+        return False
+    if value.endswith("-NOTFOUND"):
+        return False
+    raise BuildError(
+        "host-config value for {} is not a recognized CMake boolean: {}".format(
+            name, value
+        )
+    )
 
 
 def configure(cmake, source, build_dir, install, host_config):
