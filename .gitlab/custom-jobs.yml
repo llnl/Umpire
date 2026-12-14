@@ -23,6 +23,7 @@
     PYTHONPATH: "${CI_PROJECT_DIR}/scripts/radiuss-spack-configs"
     RAD_BAT_WORK_DIR: "/dev/shm/rad-bat-${CI_JOB_ID}"
     RAD_BAT_HOST_CONFIG_DIR: "host-configs"
+    RAD_BAT_PROVENANCE_POLICY: "warn"
     RAD_BAT_INSTALL_TREE: "/usr/workspace/umdev/rad-bat/umpire/${CI_MACHINE}/${CI_PIPELINE_ID}/${CI_JOB_NAME}/install"
     RAD_BAT_OUTPUT_DIR: "${CI_PROJECT_DIR}/.rad-bat-artifacts/host-configs"
     RAD_BAT_BUILDCACHE: "oci://${CI_REGISTRY_IMAGE}"
@@ -41,12 +42,15 @@
 .reproducer_vars:
   script:
     - |
+      rad_bat_stack="${RAD_BAT_STACK:-$RADIUSS_SPACK_STACK}"
       rad_bat_spec="${RAD_BAT_SPEC:-$SPEC}"
       echo -e "
       # Required variables \n
       export MODULE_LIST=\"${MODULE_LIST}\" \n
+      export RAD_BAT_STACK=\"${rad_bat_stack}\" \n
       export RAD_BAT_SPEC=\"${rad_bat_spec//\"/\\\"}\" \n
       export RAD_BAT_MODE=\"${RAD_BAT_MODE:-}\" \n
+      export RAD_BAT_PROVENANCE_POLICY=\"${RAD_BAT_PROVENANCE_POLICY:-}\" \n
       export RAD_BAT_JOBS=\"${RAD_BAT_JOBS:-}\" \n
       export RAD_BAT_WORK_DIR=\"${RAD_BAT_WORK_DIR:-}\" \n
       export RAD_BAT_HOST_CONFIG_DIR=\"${RAD_BAT_HOST_CONFIG_DIR:-}\" \n
