@@ -24,7 +24,7 @@ Below is the basic (Umpire-specific) set up to load, build with, and run with HP
 
 .. code-block:: bash
 
-  $ ssh lassen
+  $ ssh <LC login host>
   $ module load hpctoolkit
   $ cmake -DENABLE_CUDA=On -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-O3 -g" -DCMAKE_C_FLAGS="-O3 -g"
   $ make -j
@@ -55,23 +55,20 @@ database folder and use ``scp`` to send it to a local machine. For example:
 .. code-block:: bash
 
    $ tar -czvf database.tar hpctoolkit-executable-database-<job_id>/
-   $ scp username@lassen.llnl.gov:path/to/database.tar .
+   $ scp username@<LC login host>:path/to/database.tar .
    $ tar -xzvf database.tar
 
 From here, you can open the HPCViewer and select the untarred database folder we just sent over
 to be viewed. More information on how to use HPCViewer will be provided in the next section.
 
-Otherwise, using HPCViewer from the command line can be tricky since we need X11 forwarding. 
-In order to have X11 forwarding available, we have to ssh into the LC machine and compute node 
-a little differently:
+Otherwise, using HPCViewer from the command line can be tricky since we need
+X11 forwarding. Follow the current LC instructions for enabling X11 forwarding
+and obtaining an interactive compute allocation on the selected machine. For
+example, the login step may look like:
 
 .. code-block:: bash
 
-   $ ssh -YC lassen
-   $ bsub -XF -W 60 -nnodes 1 -Is /bin/bash
-
-.. note::
-   If that doesn't work, you can also try ssh'ing into the LC machine with ``ssh -X -S none lassen``.
+   $ ssh -YC <LC login host>
 
 From here we can run the same steps as before (listed at the top of this section). When we
 have generated the database folder, we will just call the hpcviewer program with 
