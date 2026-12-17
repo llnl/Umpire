@@ -43,7 +43,7 @@
   script:
     - |
       rad_bat_stack="${RAD_BAT_STACK:-$RADIUSS_SPACK_STACK}"
-      rad_bat_spec="${RAD_BAT_SPEC:-$SPEC}"
+      rad_bat_spec="${RAD_BAT_SPEC:-$RADIUSS_SPACK_SPEC}"
       echo -e "
       # Required variables \n
       export MODULE_LIST=\"${MODULE_LIST}\" \n

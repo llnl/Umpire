@@ -1,11 +1,15 @@
 # Maintaining host-configs with `rad-bat`
 
-Every maintained Umpire build-and-test job defines a stack, a spec, and
-`RAD_BAT_HOST_CONFIG_NAME`. Project-local jobs use `RAD_BAT_STACK` and
-`RAD_BAT_SPEC`; shared RSC jobs retain their compatible
-`RADIUSS_SPACK_STACK` and `SPEC` names. With `RAD_BAT_MODE` unset, `rad-bat`
-selects host-config mode. A missing file is an error and never causes an
-implicit Spack invocation.
+A maintained Umpire build-and-test job defines `RAD_BAT_HOST_CONFIG_NAME`.
+When a job also provides the recipe for a Spack refresh, it uses
+`RAD_BAT_STACK` and `RAD_BAT_SPEC`; a host-config maintained independently may
+be selected by name alone. With `RAD_BAT_MODE` unset, `rad-bat` selects
+host-config mode. A missing file is an error and never causes an implicit Spack
+invocation.
+
+> **Note:** `rad-bat` also accepts the native RSC spellings
+> `RADIUSS_SPACK_STACK` and `RADIUSS_SPACK_SPEC`, which are useful when
+> alternating between rad-bat and direct RSC use.
 
 A job with only `RAD_BAT_SPEC` selects Spack mode. A job with only a host-config name
 selects host-config mode. If both are present, host-config mode wins unless an

@@ -41,6 +41,17 @@ remaining Umpire variants as the spec:
 Spack mode records the expanded spec, stack, tool revisions, repositories,
 installation, and available CI links in the generated host-config header.
 
+When rad-bat CI jobs provide a stack or spec, they use ``RAD_BAT_STACK`` and
+``RAD_BAT_SPEC``. A job may instead define only
+``RAD_BAT_HOST_CONFIG_NAME`` when Umpire maintains that host-config
+independently.
+
+.. note::
+
+   Rad-bat also accepts the native RSC spellings ``RADIUSS_SPACK_STACK`` and
+   ``RADIUSS_SPACK_SPEC`` when developers alternate between rad-bat and direct
+   RSC use.
+
 See the RADIUSS Spack Configs ``rad-bat`` documentation for the complete
 command and configuration reference. Its legacy Uberenv section remains
 available for users of older Umpire releases.
