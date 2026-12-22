@@ -83,3 +83,42 @@ TEST(FixedPoolTest, Allocate_2_pools)
   EXPECT_EQ(pool.getCurrentSize(), 0);
   EXPECT_EQ(pool.getHighWatermark(), 3 * sizeof(int));
 }
+
+TEST(FixedPoolTest, ReleaseUpdatesActualSize)
+{
+  auto& rm = umpire::ResourceManager::getInstance();
+  auto alloc = rm.getAllocator("HOST");
+
+  umpire::strategy::FixedPool pool{"FixedPool", 0, alloc, sizeof(int), 2};
+
+  const std::size_t one_pool_size{pool.getActualSize()};
+  EXPECT_GT(one_pool_size, 0);
+
+  void* ptr1{pool.allocate()};
+  void* ptr2{pool.allocate()};
+  void* ptr3{pool.allocate()};
+
+  EXPECT_EQ(pool.numPools(), 2);
+  EXPECT_EQ(pool.getActualSize(), 2 * one_pool_size);
+
+  // Free the second pool entirely, keep one object in the first pool.
+  pool.deallocate(ptr3, sizeof(int));
+  pool.deallocate(ptr2, sizeof(int));
+
+  pool.release();
+
+  EXPECT_EQ(pool.numPools(), 1);
+  EXPECT_EQ(pool.getActualSize(), one_pool_size);
+
+  pool.deallocate(ptr1, sizeof(int));
+  pool.release();
+
+  EXPECT_EQ(pool.numPools(), 0);
+  EXPECT_EQ(pool.getActualSize(), 0);
+
+  // The pool is still usable after everything was released.
+  void* ptr4{pool.allocate()};
+  EXPECT_EQ(pool.numPools(), 1);
+  EXPECT_EQ(pool.getActualSize(), one_pool_size);
+  pool.deallocate(ptr4, sizeof(int));
+}
