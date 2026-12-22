@@ -22,14 +22,16 @@ SizeLimiter::SizeLimiter(const std::string& name, int id, Allocator allocator, s
 
 void* SizeLimiter::allocate(std::size_t bytes)
 {
-  m_total_size += bytes;
-
-  if (m_total_size > m_size_limit) {
-    m_total_size -= bytes;
+  // m_total_size never exceeds m_size_limit, so this cannot underflow.
+  if (bytes > m_size_limit - m_total_size) {
     UMPIRE_ERROR(out_of_memory_error, "Size limit exceeded.");
   }
 
-  return m_allocator->allocate_internal(bytes);
+  // Only charge the limit once the parent allocation has succeeded.
+  void* ret{m_allocator->allocate_internal(bytes)};
+  m_total_size += bytes;
+
+  return ret;
 }
 
 void SizeLimiter::deallocate(void* ptr, std::size_t size)
