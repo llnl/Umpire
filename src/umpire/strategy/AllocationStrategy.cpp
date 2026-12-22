@@ -19,6 +19,10 @@ AllocationStrategy::AllocationStrategy(const std::string& name, int id, Allocati
 
 void* AllocationStrategy::allocate_internal(std::size_t bytes)
 {
+  // Only account for the allocation once it has succeeded, so that a
+  // throwing allocate() does not leave the statistics inflated.
+  void* ret{allocate(bytes)};
+
   m_current_size += bytes;
   m_allocation_count++;
 
@@ -26,7 +30,7 @@ void* AllocationStrategy::allocate_internal(std::size_t bytes)
     m_high_watermark = m_current_size;
   }
 
-  return allocate(bytes);
+  return ret;
 }
 
 void* AllocationStrategy::allocate_named(const std::string& UMPIRE_UNUSED_ARG(name), std::size_t bytes)
@@ -47,6 +51,8 @@ void AllocationStrategy::deallocate_resource(void* ptr, camp::resources::Resourc
 
 void* AllocationStrategy::allocate_named_internal(const std::string& name, std::size_t bytes)
 {
+  void* ret{allocate_named(name, bytes)};
+
   m_current_size += bytes;
   m_allocation_count++;
 
@@ -54,7 +60,7 @@ void* AllocationStrategy::allocate_named_internal(const std::string& name, std::
     m_high_watermark = m_current_size;
   }
 
-  return allocate_named(name, bytes);
+  return ret;
 }
 
 void AllocationStrategy::deallocate_internal(void* ptr, std::size_t size)

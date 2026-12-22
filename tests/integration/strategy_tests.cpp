@@ -630,6 +630,32 @@ TEST(SizeLimiter, Host)
   EXPECT_NO_THROW(alloc.deallocate(data));
 }
 
+TEST(AllocationStrategy, FailedInternalAllocationDoesNotChangeStatistics)
+{
+  auto& rm = umpire::ResourceManager::getInstance();
+
+  auto limiter =
+      rm.makeAllocator<umpire::strategy::SizeLimiter>("failed_internal_alloc_limiter", rm.getAllocator("HOST"), 1024);
+  auto pool = rm.makeAllocator<umpire::strategy::QuickPool>("failed_internal_alloc_pool", limiter, 512, 512);
+
+  // The pool asks the limiter for a block larger than its limit, so the
+  // limiter throws (twice: QuickPool releases and retries once).
+  EXPECT_THROW(pool.allocate(2048), umpire::out_of_memory_error);
+
+  EXPECT_EQ(limiter.getCurrentSize(), 0);
+  EXPECT_EQ(limiter.getHighWatermark(), 0);
+  EXPECT_EQ(limiter.getAllocationCount(), 0);
+
+  void* data{nullptr};
+  EXPECT_NO_THROW(data = pool.allocate(256));
+  EXPECT_EQ(limiter.getAllocationCount(), 1);
+  pool.deallocate(data);
+  pool.release();
+
+  EXPECT_EQ(limiter.getCurrentSize(), 0);
+  EXPECT_EQ(limiter.getAllocationCount(), 0);
+}
+
 #if defined(UMPIRE_ENABLE_NUMA)
 TEST(NumaPolicyTest, EdgeCases)
 {
