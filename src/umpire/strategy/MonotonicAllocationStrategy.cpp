@@ -30,13 +30,16 @@ MonotonicAllocationStrategy::~MonotonicAllocationStrategy()
 
 void* MonotonicAllocationStrategy::allocate(std::size_t bytes)
 {
+  // m_size never exceeds m_capacity, so this cannot underflow. Check before
+  // updating m_size so a failed request does not consume capacity.
+  if (bytes > m_capacity - m_size) {
+    UMPIRE_ERROR(runtime_error, fmt::format("MonotonicAllocationStrategy capacity exceeded: requested {} bytes with "
+                                            "{} of {} bytes in use",
+                                            bytes, m_size, m_capacity));
+  }
+
   void* ret = static_cast<char*>(m_block) + m_size;
   m_size += bytes;
-
-  if (m_size > m_capacity) {
-    UMPIRE_ERROR(runtime_error,
-                 fmt::format("MonotonicAllocationStrategy capacity exceeded {} > {}", m_size, m_capacity));
-  }
 
   UMPIRE_LOG(Debug, "(bytes=" << bytes << ") returning " << ret);
 

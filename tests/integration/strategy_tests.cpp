@@ -630,6 +630,48 @@ TEST(SizeLimiter, Host)
   EXPECT_NO_THROW(alloc.deallocate(data));
 }
 
+TEST(SizeLimiter, FailedParentAllocationDoesNotConsumeLimit)
+{
+  auto& rm = umpire::ResourceManager::getInstance();
+
+  auto inner = rm.makeAllocator<umpire::strategy::SizeLimiter>("limiter_budget_inner", rm.getAllocator("HOST"), 1024);
+  auto outer = rm.makeAllocator<umpire::strategy::SizeLimiter>("limiter_budget_outer", inner, 4096);
+
+  // Each request fits in the outer limit but is rejected by the inner one.
+  for (int i = 0; i < 2; ++i) {
+    EXPECT_THROW(outer.allocate(2048), umpire::out_of_memory_error);
+  }
+
+  void* data{nullptr};
+  EXPECT_NO_THROW(data = outer.allocate(512));
+  EXPECT_NO_THROW(outer.deallocate(data));
+
+  // The whole limit is still usable.
+  void* a{nullptr};
+  void* b{nullptr};
+  EXPECT_NO_THROW(a = outer.allocate(1024));
+  EXPECT_THROW(b = outer.allocate(4096), umpire::out_of_memory_error);
+  UMPIRE_USE_VAR(b);
+  EXPECT_NO_THROW(outer.deallocate(a));
+}
+
+TEST(MonotonicStrategy, FailedAllocationDoesNotConsumeCapacity)
+{
+  auto& rm = umpire::ResourceManager::getInstance();
+
+  auto allocator = rm.makeAllocator<umpire::strategy::MonotonicAllocationStrategy>("monotonic_failed_alloc",
+                                                                                   rm.getAllocator("HOST"), 1024);
+
+  EXPECT_THROW(allocator.allocate(2000), umpire::runtime_error);
+
+  void* first{nullptr};
+  void* second{nullptr};
+  EXPECT_NO_THROW(first = allocator.allocate(100));
+  EXPECT_NO_THROW(second = allocator.allocate(924));
+  EXPECT_EQ(static_cast<char*>(second), static_cast<char*>(first) + 100);
+  EXPECT_THROW(allocator.allocate(1), umpire::runtime_error);
+}
+
 #if defined(UMPIRE_ENABLE_NUMA)
 TEST(NumaPolicyTest, EdgeCases)
 {
