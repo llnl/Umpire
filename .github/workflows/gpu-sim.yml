@@ -36,8 +36,14 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
+      # What this step fetches, using sudo to install:
+      # - build tools from Ubuntu's apt repository and CUDA 13.0 from NVIDIA's
+      #   (the NVIDIA keyring package is not pinned by checksum);
+      # - the simulator, prebuilt, from the pantheonsim v0.2.3 release, used
+      #   only if its sha256 and its GitHub build provenance attestation check
+      #   out, and otherwise built from the pinned source.
       - name: Set up the simulated GPU and CUDA toolkit
-        uses: pantheongpu/setup-pantheonsim@ca87fe3143b29166822b923d6050945c5179408c # v0.1.5
+        uses: pantheongpu/pantheonsim@4a6a9e506e3beceee2a76166680a41e812589184 # v0.2.3
         with:
           gpu: nvidia/h100
           count: 4
